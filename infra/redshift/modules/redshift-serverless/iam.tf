@@ -62,6 +62,19 @@ data "aws_iam_policy_document" "namespace_policy" {
     ]
     resources = var.s3_bucket_arns
   }
+
+  ###############################################################
+  # S3 permissions — UNLOAD CLEANPATH deletes the earlier files
+  ###############################################################
+  dynamic "statement" {
+    for_each = length(var.unload_clean_arns) > 0 ? [var.unload_clean_arns] : []
+    content {
+      sid       = "S3UnloadCleanPath"
+      effect    = "Allow"
+      actions   = ["s3:DeleteObject"]
+      resources = statement.value
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "namespace" {

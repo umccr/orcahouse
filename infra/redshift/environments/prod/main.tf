@@ -82,4 +82,7 @@ module "redshift_serverless" {
   max_query_execution_time = 900 # in seconds, 15 minutes
   compute_limit_amount     = 240 # Maximum RPU-hours, Monthly
   data_limit_amount        = 1   # TB cross region transfer, Monthly
+
+  # orcavault's unload_schema unloads Parquet with CLEANPATH, which deletes a table's earlier files.
+  unload_clean_arns = ["arn:aws:s3:::orcavault-${local.environment}-warehouse-${data.aws_caller_identity.current.account_id}-ap-southeast-2-an/v1/parquet/*"]
 }

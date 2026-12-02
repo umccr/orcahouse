@@ -63,3 +63,9 @@ variable "s3_bucket_arns" {
   type        = list(string)
   default     = ["*"]
 }
+
+variable "unload_clean_arns" {
+  description = "S3 object ARNs the namespace IAM role can delete, for an UNLOAD with CLEANPATH, such as orcavault's unload_schema"
+  type        = list(string)
+  default     = []
+}

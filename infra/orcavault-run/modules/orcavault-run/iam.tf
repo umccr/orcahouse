@@ -178,6 +178,25 @@ data "aws_iam_policy_document" "states" {
     }
   }
 
+  # For CheckNoEarlierRun. Built from the name, as the state machine depends on this policy.
+  statement {
+    sid       = "ListRuns"
+    effect    = "Allow"
+    actions   = ["states:ListExecutions"]
+    resources = ["arn:${data.aws_partition.current.partition}:states:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:stateMachine:${local.name_prefix}"]
+  }
+
+  # For CheckGlueJob, with unload.glue_job_name.
+  dynamic "statement" {
+    for_each = local.wait_for_glue_job ? [local.glue_job_name] : []
+    content {
+      sid       = "CheckGlueJob"
+      effect    = "Allow"
+      actions   = ["glue:GetJobRuns"]
+      resources = ["arn:${data.aws_partition.current.partition}:glue:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:job/${statement.value}"]
+    }
+  }
+
   # Required for the .sync integration wait.
   statement {
     sid       = "SyncRule"

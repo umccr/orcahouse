@@ -6,6 +6,10 @@ locals {
   run_timeout_seconds    = var.run_timeout_hours * 3600
   unload_timeout_seconds = var.unload_timeout_minutes * 60
   crawl_max_wait_ms      = var.crawl_max_wait_minutes * 60000
+  unload_max_wait_ms     = var.unload_max_wait_minutes * 60000
+
+  # The Glue job run states that may still be reading the unload's files.
+  glue_job_running_states = ["STARTING", "RUNNING", "STOPPING", "WAITING"]
 
   # This defines the steps that a run can do in the required order.
   steps = ["crawl", "dbt"]
@@ -28,8 +32,35 @@ locals {
 
   run_in_progress_detail = merge(local.empty_event_detail, {
     outcome = "skipped"
-    error   = "Another OrcaVault dbt task was still running, so this run didn't start"
+    error   = "An earlier OrcaVault run or a dbt task was still going, so this run didn't start"
   })
+
+  # Running dbt tasks plus earlier running executions, so of two that check at once, one runs.
+  # StartDate has whole seconds, so times are compared in seconds, with the ARN as the tie-break.
+  runs_in_progress = replace(trimspace(<<-EOT
+    {% (
+      $me := $states.context.Execution.Id;
+      $started := $floor($toMillis($states.context.Execution.StartTime) / 1000);
+      $states.input + $count($states.result.Executions[
+        ExecutionArn != $me and (
+          $floor($toMillis(StartDate) / 1000) < $started or
+          ($floor($toMillis(StartDate) / 1000) = $started and ExecutionArn < $me)
+        )
+      ])
+    ) %}
+  EOT
+  ), "\n", " ")
+
+  # Null without unload.glue_job_name.
+  glue_job_still_running_detail = local.wait_for_glue_job ? merge(local.empty_event_detail, {
+    outcome = "error"
+    error   = "The Glue job ${local.glue_job_name} was still running after ${var.unload_max_wait_minutes} minutes, so the unload didn't start"
+  }) : null
+
+  glue_job_unchecked_detail = local.wait_for_glue_job ? merge(local.empty_event_detail, {
+    outcome = "error"
+    error   = "The Glue job ${local.glue_job_name} couldn't be checked, so the unload didn't start. Check the execution for details"
+  }) : null
 
   no_event_detail = merge(local.empty_event_detail, {
     outcome = "error"
@@ -134,7 +165,7 @@ resource "aws_sfn_state_machine" "run" {
     QueryLanguage = "JSONata"
     StartAt       = "ReadSteps"
 
-    States = {
+    States = merge({
       ReadSteps = {
         Type    = "Pass"
         Comment = "The steps to run."
@@ -314,7 +345,8 @@ resource "aws_sfn_state_machine" "run" {
         Type = "Succeed"
       }
 
-      # Overlapping runs are not safe so ensure that there is no concurrent executions.
+      # Overlapping runs are not safe so ensure that there is no concurrent executions. This
+      # counts dbt tasks, including any started by debug_command.
       CheckNoRunInProgress = {
         Type     = "Task"
         Resource = "arn:aws:states:::aws-sdk:ecs:listTasks"
@@ -324,6 +356,19 @@ resource "aws_sfn_state_machine" "run" {
           DesiredStatus = "RUNNING"
         }
         Output = "{% $count($states.result.TaskArns) %}"
+        Retry  = [local.retry_api_errors]
+        Next   = "CheckNoEarlierRun"
+      }
+
+      # An execution has no task between its dbt and unload tasks, so executions count too.
+      CheckNoEarlierRun = {
+        Type     = "Task"
+        Resource = "arn:aws:states:::aws-sdk:sfn:listExecutions"
+        Arguments = {
+          StateMachineArn = "{% $states.context.StateMachine.Id %}"
+          StatusFilter    = "RUNNING"
+        }
+        Output = local.runs_in_progress
         Retry  = [local.retry_api_errors]
         Next   = "IsRunInProgress"
       }
@@ -341,7 +386,7 @@ resource "aws_sfn_state_machine" "run" {
 
       RunInProgress = {
         Type    = "Pass"
-        Comment = "Another OrcaVault dbt task is still running, so this run doesn't start."
+        Comment = "An earlier OrcaVault run or a dbt task is still going, so this run doesn't start."
         Assign  = { detail = local.run_in_progress_detail, taskArn = null }
         Next    = "AddRunFields"
       }
@@ -405,11 +450,67 @@ resource "aws_sfn_state_machine" "run" {
         Choices = [
           {
             Condition = "{% ${local.unload_enabled} and $detail.outcome in ${jsonencode(local.succeeded_outcomes)} and $detail.modelsSucceeded > 0 %}"
-            Next      = "RunUnload"
+            Next      = local.wait_for_glue_job ? "StartGlueJobWait" : "RunUnload"
           }
         ]
         Default = "AddRunFields"
       }
+      }, {
+      # Only with unload.glue_job_name: the unload waits while that job runs, so it doesn't replace
+      # files the job is importing, or send an event that the job's busy workflow would drop.
+      for name, state in {
+        StartGlueJobWait = {
+          Type    = "Pass"
+          Comment = "Waits while the Glue job that reads the unload is running."
+          Assign  = { glueJobWaitStart = "{% $millis() %}" }
+          Next    = "CheckGlueJob"
+        }
+
+        # The job's runs rather than its workflow's, so a run started by hand counts too.
+        CheckGlueJob = {
+          Type      = "Task"
+          Resource  = "arn:aws:states:::aws-sdk:glue:getJobRuns"
+          Arguments = { JobName = local.glue_job_name, MaxResults = 10 }
+          Output    = "{% $count($states.result.JobRuns[JobRunState in ${jsonencode(local.glue_job_running_states)}]) %}"
+          Retry     = [local.retry_api_errors]
+          Catch = [
+            {
+              ErrorEquals = ["States.ALL"]
+              Assign      = { unloadDetail = local.glue_job_unchecked_detail, unloadTaskArn = null }
+              Next        = "AddUnloadOutcome"
+            }
+          ]
+          Next = "IsGlueJobRunning"
+        }
+
+        IsGlueJobRunning = {
+          Type = "Choice"
+          Choices = [
+            {
+              Condition = "{% $states.input = 0 %}"
+              Next      = "RunUnload"
+            },
+            {
+              Condition = "{% $millis() - $glueJobWaitStart > ${local.unload_max_wait_ms} %}"
+              Next      = "GlueJobStillRunning"
+            },
+          ]
+          Default = "WaitForGlueJob"
+        }
+
+        WaitForGlueJob = {
+          Type    = "Wait"
+          Seconds = 60
+          Next    = "CheckGlueJob"
+        }
+
+        GlueJobStillRunning = {
+          Type   = "Pass"
+          Assign = { unloadDetail = local.glue_job_still_running_detail, unloadTaskArn = null }
+          Next   = "AddUnloadOutcome"
+        }
+      } : name => state if local.wait_for_glue_job
+      }, {
 
       # The dbt task again, as the runner's unload step, see docker/runner/orcavault_runner/unload.py.
       RunUnload = {
@@ -526,7 +627,7 @@ resource "aws_sfn_state_machine" "run" {
         Error = "{% $detail.outcome %}"
         Cause = "{% $detail.error ? $detail.error : 'The run ended with ' & $detail.outcome & ': ' & $detail.failedNodes %}"
       }
-    }
+    })
   })
 
   # Creating the state machine checks that the role can deliver its logs.

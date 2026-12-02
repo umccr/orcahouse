@@ -45,13 +45,14 @@ variable "crawl_max_wait_minutes" {
 variable "unload" {
   description = <<-EOT
     The unload after each build, see The unload in the README. s3_path is s3://<bucket>/<prefix>
-    without a trailing slash, and iam_role_arn defaults to the namespace's default role. Null turns
-    it off.
+    without a trailing slash, and iam_role_arn defaults to the namespace's default role. The unload
+    waits while glue_job_name, the Glue job that reads its files, is running. Null turns it off.
   EOT
   type = object({
-    schema       = string
-    s3_path      = string
-    iam_role_arn = optional(string)
+    schema        = string
+    s3_path       = string
+    iam_role_arn  = optional(string)
+    glue_job_name = optional(string)
   })
   default = null
 
@@ -80,6 +81,17 @@ variable "unload_timeout_minutes" {
   validation {
     condition     = var.unload_timeout_minutes >= 5 && var.unload_timeout_minutes <= 240
     error_message = "unload_timeout_minutes must be between 5 and 240."
+  }
+}
+
+variable "unload_max_wait_minutes" {
+  description = "How long the unload waits for unload.glue_job_name, before the run ends with error without unloading."
+  type        = number
+  default     = 60
+
+  validation {
+    condition     = var.unload_max_wait_minutes >= 1 && var.unload_max_wait_minutes <= 240
+    error_message = "unload_max_wait_minutes must be between 1 and 240."
   }
 }
 

@@ -82,6 +82,9 @@ module "redshift_serverless" {
   compute_limit_amount     = 240 # Maximum RPU-hours, Monthly
   data_limit_amount        = 1   # TB cross region transfer, Monthly
 
+  # orcavault's unload_schema unloads Parquet with CLEANPATH, which deletes a table's earlier files.
+  unload_clean_arns = ["arn:aws:s3:::orcavault-${local.environment}-warehouse-${data.aws_caller_identity.current.account_id}-ap-southeast-2-an/v1/parquet/*"]
+
   # Running a 4-RPU query for one hour in the Asia Pacific (Sydney) region costs approximately $1.65 to $1.98 AUD
   # ($1.10 to $1.32 USD) for compute capacity, calculated at roughly $0.41–$0.49 AUD per RPU-hour.
   # Exact totals vary based on real-time currency exchange rates and minor regional pricing updates.

@@ -58,8 +58,8 @@ upstream or downstream from the Step Function.
 
 After each `dbt` step that `succeeded` or `warned`, and built a model, seed or
 snapshot, the run starts the task again to call orcavault's
-[UNLOAD procedure](https://github.com/umccr/orcavault#unload-schema) with
-`dbt run-operation run_unload_schema`. It unloads each `mart` table to the
+[UNLOAD procedure](https://github.com/umccr/orcavault/blob/main/docs/dev/unload-schema.md)
+with `dbt run-operation run_unload_schema`. It unloads each `mart` table to the
 `unload_uri` output, as Parquet under `parquet/mart/<table>/` for the mart
 crawler, and as gzipped CSV with a manifest under `csv/mart/<table>/` for
 OrcaGlue's
@@ -75,6 +75,14 @@ job, which loads the OrcaNexus Aurora database.
   request.
 - **Its outcome** is the event's `unloadOutcome`, see
   [The run event](#the-run-event).
+- **It replaces each table's Parquet files** with `CLEANPATH`, so the mart
+  crawler never reads rows a table no longer has. For it, the namespace role can
+  delete under `parquet/`, see `unload_clean_arns` in `infra/redshift`. The job
+  reads the CSV through each table's manifest.
+- **It waits while `unload.glue_job_name` runs**, even by hand, so it doesn't
+  replace files the job is importing, or send an event that the job's busy
+  workflow would drop. After `unload_max_wait_minutes`, or if the job can't be
+  checked, the run ends with `error` without unloading.
 - **A dropped table's files stay**, as each unload only replaces the tables it
   unloads.
 
@@ -98,7 +106,7 @@ Each run ends with one of these outcomes, i.e. the `outcome` field of the event:
 | `warned`    | Only warn-severity tests failed. Models were still applied.                                                           | succeeds  |
 | `failed`    | A model didn't build, an error-severity test or a hook failed, or the unload failed.                                  | fails     |
 | `error`     | dbt or the unload couldn't run, the request was invalid or selected nothing, or the run was stopped or never started. | fails     |
-| `skipped`   | Another run was still going, so this one didn't start.                                                                | fails     |
+| `skipped`   | An earlier run, or a dbt task, was still going, so this one didn't start.                                             | fails     |
 
 A succeeded execution's output is the event's `detail`. A failed execution has
 no output. Its error is the outcome, and its cause is the event's `error`, or
@@ -141,7 +149,8 @@ directory, `environments/dev` or `environments/prod`. Its outputs are under
   with `{"steps": ["dbt"]}` only, and unloads the mart after it builds.
 - **Crawl the CDC only** with `{"steps": ["crawl"]}`, see [Steps](#steps).
 - **Unload the mart only** by running the `unload_call` output in Query Editor
-  v2, connected to `orcavault` as the PowerUser. Then start OrcaGlue's
+  v2, connected to `orcavault` as the PowerUser, while no run or OrcaGlue job is
+  going. Then start the
   [job](https://github.com/umccr/orcaglue/tree/main/spreadsheet-mart-tables#glue-job-run)
   by hand, as only a run's event starts it.
 - **Pause the schedule** with `-var schedule_enabled=false`.
@@ -472,10 +481,11 @@ terraform test
   towards it, including this runner.
 - **Image archiving.** An image that no environment has pulled for 90 days is
   archived, and deleted a year later, see `account-wide/main.tf`.
-- **Overlapping runs.** Two runs at once share their crawls, since a crawler
-  that is running isn't started again, and the second run is `skipped`. A run
-  started between the dbt and unload tasks isn't skipped, but each table is
-  still unloaded whole, as dbt replaces it in one transaction.
+- **Overlapping runs.** A run is `skipped` while a dbt task runs, such as one
+  started by `debug_command`, or an earlier execution is going, even one that
+  only crawls. Two runs at once share their crawls, as a running crawler isn't
+  started again, and the later one is skipped. Listing executions is eventually
+  consistent, so two started within a second or so could both run.
 - **The diagram** doesn't show the CDC crawls or the unload yet.
 - **Network.** The task runs in the private subnets of `UomPrimaryVpc`, without
   a public IP. It needs to reach ECR and CloudWatch Logs to start, the

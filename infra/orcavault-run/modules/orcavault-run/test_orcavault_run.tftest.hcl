@@ -258,6 +258,34 @@ run "every_run_sends_its_event" {
   }
 }
 
+run "one_run_goes_at_a_time" {
+  assert {
+    condition = (
+      jsondecode(aws_sfn_state_machine.run.definition).States.CheckNoRunInProgress.Next == "CheckNoEarlierRun" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.CheckNoEarlierRun.Resource == "arn:aws:states:::aws-sdk:sfn:listExecutions" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.CheckNoEarlierRun.Arguments.StatusFilter == "RUNNING" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.CheckNoEarlierRun.Output == local.runs_in_progress &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.CheckNoEarlierRun.Next == "IsRunInProgress"
+    )
+    error_message = "a run should check for earlier executions as well as dbt tasks"
+  }
+
+  assert {
+    condition = (
+      strcontains(local.runs_in_progress, "$states.input + $count(") &&
+      strcontains(local.runs_in_progress, "ExecutionArn != $me") &&
+      strcontains(local.runs_in_progress, "$floor($toMillis(StartDate) / 1000) < $started") &&
+      !strcontains(local.runs_in_progress, "\n")
+    )
+    error_message = "only an earlier execution should stop a run"
+  }
+
+  assert {
+    condition     = endswith(one(one([for statement in data.aws_iam_policy_document.states.statement : statement.resources if statement.sid == "ListRuns"])), ":stateMachine:${aws_sfn_state_machine.run.name}")
+    error_message = "the run should be able to list its state machine's executions"
+  }
+}
+
 run "the_unload_follows_a_run_that_applied_its_models" {
   variables {
     unload = {
@@ -334,6 +362,64 @@ run "the_unload_follows_a_run_that_applied_its_models" {
       output.unload_uri == "s3://orcavault-prod-warehouse/v1"
     )
     error_message = "the unload should be callable by hand, as the run calls it"
+  }
+
+  assert {
+    condition = (
+      length(setintersection(keys(jsondecode(aws_sfn_state_machine.run.definition).States), ["StartGlueJobWait", "CheckGlueJob", "IsGlueJobRunning", "WaitForGlueJob", "GlueJobStillRunning"])) == 0 &&
+      !contains([for statement in data.aws_iam_policy_document.states.statement : statement.sid], "CheckGlueJob")
+    )
+    error_message = "an unload without a Glue job shouldn't wait for one"
+  }
+}
+
+run "the_unload_waits_for_its_glue_job" {
+  variables {
+    unload = {
+      schema        = "mart"
+      s3_path       = "s3://orcavault-prod-warehouse/v1"
+      glue_job_name = "orcaglue-prod-spreadsheet-mart-tables-job"
+    }
+  }
+
+  assert {
+    condition = (
+      jsondecode(aws_sfn_state_machine.run.definition).States.ShouldUnload.Choices[0].Next == "StartGlueJobWait" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.StartGlueJobWait.Next == "CheckGlueJob" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.CheckGlueJob.Arguments.JobName == "orcaglue-prod-spreadsheet-mart-tables-job" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.CheckGlueJob.Next == "IsGlueJobRunning" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.IsGlueJobRunning.Choices[0].Condition == "{% $states.input = 0 %}" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.IsGlueJobRunning.Choices[0].Next == "RunUnload" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.IsGlueJobRunning.Default == "WaitForGlueJob" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.WaitForGlueJob.Next == "CheckGlueJob"
+    )
+    error_message = "the unload should start only once the Glue job isn't running"
+  }
+
+  assert {
+    condition = alltrue([
+      for state in ["STARTING", "RUNNING", "STOPPING", "WAITING"] :
+      strcontains(jsondecode(aws_sfn_state_machine.run.definition).States.CheckGlueJob.Output, "\"${state}\"")
+    ])
+    error_message = "every Glue job run that can still be reading the files should count"
+  }
+
+  assert {
+    condition = (
+      strcontains(jsondecode(aws_sfn_state_machine.run.definition).States.IsGlueJobRunning.Choices[1].Condition, "$glueJobWaitStart > 3600000 %}") &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.IsGlueJobRunning.Choices[1].Next == "GlueJobStillRunning" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.GlueJobStillRunning.Next == "AddUnloadOutcome" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.GlueJobStillRunning.Assign.unloadDetail.outcome == "error" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.CheckGlueJob.Catch[0].ErrorEquals == ["States.ALL"] &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.CheckGlueJob.Catch[0].Next == "AddUnloadOutcome" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.CheckGlueJob.Catch[0].Assign.unloadDetail.outcome == "error"
+    )
+    error_message = "a Glue job still running after unload_max_wait_minutes, or unchecked, should fail the unload"
+  }
+
+  assert {
+    condition     = endswith(one(one([for statement in data.aws_iam_policy_document.states.statement : statement.resources if statement.sid == "CheckGlueJob"])), ":job/orcaglue-prod-spreadsheet-mart-tables-job")
+    error_message = "the run should be able to read the Glue job's runs"
   }
 }
 

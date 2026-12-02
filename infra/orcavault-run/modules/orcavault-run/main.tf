@@ -38,6 +38,8 @@ locals {
   # See var.unload.
   unload_enabled      = var.unload != null
   unload_iam_role_arn = local.unload_enabled ? coalesce(var.unload.iam_role_arn, data.aws_redshiftserverless_namespace.this.default_iam_role_arn) : null
+  glue_job_name       = local.unload_enabled ? var.unload.glue_job_name : null
+  wait_for_glue_job   = local.glue_job_name != null
 }
 
 data "aws_caller_identity" "current" {}
