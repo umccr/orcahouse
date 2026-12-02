@@ -36,7 +36,7 @@ class UnloadOutcome(StrEnum):
     SUCCEEDED = "succeeded"
     # It started, but didn't finish.
     FAILED = "failed"
-    # It wasn't a step, or dbt didn't apply its models.
+    # dbt didn't succeed or warn, built nothing, or the environment has no unload.
     NOT_RUN = "not_run"
 
 

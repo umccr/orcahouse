@@ -107,13 +107,13 @@ run "steps_define_runs" {
 
   assert {
     condition = (
-      jsondecode(aws_sfn_state_machine.run.definition).States.ShouldRunDbt.Choices[0].Condition == "{% 'dbt' in $steps or 'unload' in $steps %}" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.ShouldRunDbt.Choices[0].Condition == "{% 'dbt' in $steps %}" &&
       jsondecode(aws_sfn_state_machine.run.definition).States.ShouldRunDbt.Choices[0].Next == "CheckNoRunInProgress" &&
       jsondecode(aws_sfn_state_machine.run.definition).States.ShouldRunDbt.Default == "NoDbtStep" &&
       jsondecode(aws_sfn_state_machine.run.definition).States.NoDbtStep.Default == "NoRun" &&
       jsondecode(aws_sfn_state_machine.run.definition).States.NoRun.Type == "Succeed"
     )
-    error_message = "the dbt task should only run when dbt or the unload is a step"
+    error_message = "dbt should only run when dbt is a step"
   }
 
   assert {
@@ -251,7 +251,7 @@ run "every_run_sends_its_event" {
 
   assert {
     condition = alltrue([
-      for detail in [local.run_in_progress_detail, local.no_event_detail, local.unload_only_detail, local.no_unload_event_detail] :
+      for detail in [local.run_in_progress_detail, local.no_event_detail, local.no_unload_event_detail] :
       detail.unloadOutcome == "not_run"
     ])
     error_message = "every event should have unloadOutcome"
@@ -267,29 +267,18 @@ run "the_unload_follows_a_run_that_applied_its_models" {
   }
 
   assert {
-    condition     = jsondecode(aws_sfn_state_machine.run.definition).States.ReadSteps.Assign.steps == "{% $exists($states.input.steps) ? $states.input.steps : [\"crawl\",\"dbt\",\"unload\"] %}"
-    error_message = "an execution without steps should also unload"
+    condition     = jsondecode(aws_sfn_state_machine.run.definition).States.ReadSteps.Assign.steps == "{% $exists($states.input.steps) ? $states.input.steps : [\"crawl\",\"dbt\"] %}"
+    error_message = "the unload shouldn't be a step"
   }
 
   assert {
     condition = (
       jsondecode(aws_sfn_state_machine.run.definition).States.ReadEvent.Next == "ShouldUnload" &&
-      jsondecode(aws_sfn_state_machine.run.definition).States.ShouldUnload.Choices[0].Condition == "{% 'unload' in $steps and $detail.outcome in [\"succeeded\",\"warned\"] %}" &&
+      jsondecode(aws_sfn_state_machine.run.definition).States.ShouldUnload.Choices[0].Condition == "{% true and $detail.outcome in [\"succeeded\",\"warned\"] and $detail.modelsSucceeded > 0 %}" &&
       jsondecode(aws_sfn_state_machine.run.definition).States.ShouldUnload.Choices[0].Next == "RunUnload" &&
       jsondecode(aws_sfn_state_machine.run.definition).States.ShouldUnload.Default == "AddRunFields"
     )
     error_message = "the unload should only follow a run that applied its models"
-  }
-
-  assert {
-    condition = (
-      jsondecode(aws_sfn_state_machine.run.definition).States.IsRunInProgress.Choices[0].Next == "RunInProgress" &&
-      jsondecode(aws_sfn_state_machine.run.definition).States.IsRunInProgress.Choices[1].Condition == "{% 'dbt' in $steps %}" &&
-      jsondecode(aws_sfn_state_machine.run.definition).States.IsRunInProgress.Choices[1].Next == "RunDbt" &&
-      jsondecode(aws_sfn_state_machine.run.definition).States.IsRunInProgress.Default == "UnloadOnly" &&
-      jsondecode(aws_sfn_state_machine.run.definition).States.UnloadOnly.Next == "RunUnload"
-    )
-    error_message = "an unload without dbt should still check that no other run is going"
   }
 
   assert {
@@ -340,8 +329,11 @@ run "the_unload_follows_a_run_that_applied_its_models" {
   }
 
   assert {
-    condition     = strcontains(output.start_unload_command, "--input '{\"steps\": [\"unload\"]}'") && output.unload_uri == "s3://orcavault-prod-warehouse/v1"
-    error_message = "the unload should be able to start on its own"
+    condition = (
+      output.unload_call == "CALL public.unload_schema('mart', 's3://orcavault-prod-warehouse/v1', 'arn:aws:iam::123456789012:role/prod-redshift-namespace-role');" &&
+      output.unload_uri == "s3://orcavault-prod-warehouse/v1"
+    )
+    error_message = "the unload should be callable by hand, as the run calls it"
   }
 }
 
@@ -364,7 +356,8 @@ run "no_unload_without_one" {
   assert {
     condition = (
       alltrue([for variable in jsondecode(aws_ecs_task_definition.dbt.container_definitions)[0].environment : !startswith(variable.name, "ORCAVAULT_UNLOAD_")]) &&
-      output.start_unload_command == null &&
+      startswith(jsondecode(aws_sfn_state_machine.run.definition).States.ShouldUnload.Choices[0].Condition, "{% false and ") &&
+      output.unload_call == null &&
       output.unload_uri == null
     )
     error_message = "an environment without an unload shouldn't have one"

@@ -56,8 +56,8 @@ upstream or downstream from the Step Function.
 
 ## The unload
 
-After a build that applied its models, i.e. `succeeded` or `warned`, the
-`unload` step calls orcavault's
+After each `dbt` step that `succeeded` or `warned`, and built a model, seed or
+snapshot, the run starts the task again to call orcavault's
 [UNLOAD procedure](https://github.com/umccr/orcavault#unload-schema) with
 `dbt run-operation run_unload_schema`. It unloads each `mart` table to the
 `unload_uri` output, as Parquet under `parquet/mart/<table>/` for the mart
@@ -69,6 +69,8 @@ job, which loads the OrcaNexus Aurora database.
 - **The run doesn't deploy the procedure.** Its owner, the PowerUser, does, see
   [Releasing a version](#releasing-a-version). Each deploy grants `EXECUTE` to
   `orcavault_builder`, the task user's role.
+- **It isn't one of the [steps](#steps)**, so a request can't leave it out. To
+  turn it off, set the environment's `unload` to `null` and apply.
 - **Its arguments** come from the environment's `unload` variable, never from a
   request.
 - **Its outcome** is the event's `unloadOutcome`, see
@@ -135,10 +137,13 @@ directory, `environments/dev` or `environments/prod`. Its outputs are under
 
 - **Start a run** with the `start_run_command` output, or from the Step
   Functions console with input `{}`. Leave the execution name to Step Functions.
-  Every run crawls the CDC first, which takes a few minutes, and unloads the
-  mart after, unless its `steps` leave them out.
+  Every run crawls the CDC first, which takes a few minutes, unless it's started
+  with `{"steps": ["dbt"]}` only, and unloads the mart after it builds.
 - **Crawl the CDC only** with `{"steps": ["crawl"]}`, see [Steps](#steps).
-- **Unload the mart only** with the `start_unload_command` output.
+- **Unload the mart only** by running the `unload_call` output in Query Editor
+  v2, connected to `orcavault` as the PowerUser. Then start OrcaGlue's
+  [job](https://github.com/umccr/orcaglue/tree/main/spreadsheet-mart-tables#glue-job-run)
+  by hand, as only a run's event starts it.
 - **Pause the schedule** with `-var schedule_enabled=false`.
 - **Stop a run** by stopping its task, from the ECS console or the execution's
   `RunDbt` or `RunUnload` step. The runner tells dbt to cancel its queries. If
@@ -196,6 +201,9 @@ the following steps:
    dbt run-operation deploy_unload_schema
    ```
 
+   Or run the macro's `CREATE OR REPLACE PROCEDURE` and `GRANT` in Query Editor
+   v2, connected to `orcavault` as a Federated user with the owner's role.
+
 5. Apply steps 1 to 4 for the prod environment. The image is shared between prod
    and dev, so if the `release.auto.tfvars` ref is the same for both, you only
    need to build it once.
@@ -235,20 +243,18 @@ invocation.
 ### Steps
 
 `steps` lists the steps an execution does. They're always done in the state
-machine order, i.e. `crawl`, `dbt`, then `unload`, irrespective of the order
-defined here.
+machine order, i.e. `crawl` then `dbt`, irrespective of the order defined here.
+A `dbt` step that builds is followed by [the unload](#the-unload).
 
-| `steps`            | Does                                                                            |
-| ------------------ | ------------------------------------------------------------------------------- |
-| Not specified      | `crawl`, then `dbt`, then `unload`                                              |
-| `["crawl"]`        | crawls the CDC, and ends without a run or event. Fails if a crawl didn't finish |
-| `["dbt"]`          | runs dbt without crawling first or unloading after, and sends the run event     |
-| `["crawl", "dbt"]` | everything except the unload, so the mart isn't sent to OrcaGlue                |
-| `["unload"]`       | unloads the mart without crawling or building, and sends the run event          |
+| `steps`       | Does                                                                            |
+| ------------- | ------------------------------------------------------------------------------- |
+| Not specified | `crawl`, then `dbt`                                                             |
+| `["crawl"]`   | crawls the CDC, and ends without a run or event. Fails if a crawl didn't finish |
+| `["dbt"]`     | runs dbt without crawling first, and sends the run event                        |
 
 For example, `{"steps": ["dbt"], "args": "build --select lims+"}` rebuilds
-`lims` and runs dbt without the crawler or the unload. A step that doesn't exist
-fails the execution, as does `unload` in an environment without one.
+`lims` and runs dbt without the crawler. A step that doesn't exist fails the
+execution.
 
 `steps` is only for the state machine. It gets removed before the runner gets a
 request. Any other key is rejected by the runner. An execution without the `dbt`
@@ -263,18 +269,18 @@ it, select it using `{"args": "build --select lims+"}`. The run crawls the CDC
 again first, so a source that failed to load is crawled again too. To skip the
 crawl, add `"steps": ["dbt"]`, see [Steps](#steps).
 
-If only the unload failed, i.e. `unloadOutcome` is `failed`, run
-`{"steps": ["unload"]}` once it's fixed.
+If only the unload failed, i.e. `unloadOutcome` is `failed`, the models were
+still applied, so once it's fixed, unload by hand, see [Operating](#operating).
 
 Run again with a new execution rather than a
 [redrive](https://docs.aws.amazon.com/step-functions/latest/dg/redrive-executions.html).
 
 ### The run event
 
-Every execution with the `dbt` or `unload` step ends by sending this event to
-the default event bus, except one that was stopped, see [Operating](#operating),
-or one where Step Functions couldn't check for another run or send the event,
-even after retrying. Those fail the execution, which the no-recent-success alarm
+Every execution with the `dbt` step ends by sending this event to the default
+event bus, except one that was stopped, see [Operating](#operating), or one
+where Step Functions couldn't check for another run or send the event, even
+after retrying. Those fail the execution, which the no-recent-success alarm
 reports. Notifications, and anything else that reacts to a run, should use the
 event.
 
@@ -322,16 +328,16 @@ An example of an event going to EventBridge:
 - `failedNodes` and `warnedNodes` have up to 10 nodes.
 - `durationMinutes` is from when the execution started.
 - `logsUrl` is the task's log stream. It's null when the task never started, and
-  when the run timed out. It's the unload task's when the unload didn't succeed,
-  or the run had no `dbt` step.
+  when the run timed out. It's the unload task's when the unload didn't succeed.
 - `crawlIncomplete` lists the crawls that didn't finish before dbt ran,
   separated by commas, such as `orcabus-db-crawler-filemanager (still running)`.
   Each is `not started`, `still running`, `failed`, `cancelled`, or
   `not checked` when its state couldn't be read. It's empty when every crawl
   finished, or the run had no `crawl` step.
-- `unloadOutcome` is `succeeded`, `failed`, or `not_run` when it wasn't a step
-  or dbt didn't apply its models. When it's `failed`, `outcome`, `error` and
-  `failedNodes` are the unload's.
+- `unloadOutcome` is `succeeded`, `failed`, or `not_run` when dbt didn't succeed
+  or warn, built nothing, such as a `test` run, or the environment has no
+  unload. When it's `failed`, `outcome`, `error` and `failedNodes` are the
+  unload's.
 
 ### The run's manifest
 

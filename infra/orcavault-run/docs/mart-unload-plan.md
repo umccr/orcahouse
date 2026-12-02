@@ -9,9 +9,9 @@ How they work is in [The unload][unload] and OrcaGlue's [Trigger][trigger].
 
 | Question          | Decision                                                                                    |
 | ----------------- | ------------------------------------------------------------------------------------------- |
-| Where it runs     | A third state machine step, `unload`, after `crawl` and `dbt`, in its own dbt task          |
-| When              | Only after a `dbt` step that `succeeded` or `warned`                                        |
-| Manual runs       | `unload` is a default step. `"steps": ["crawl", "dbt"]` leaves it out                       |
+| Where it runs     | In the state machine, as a second dbt task. It isn't a step a request can choose            |
+| When              | After a `dbt` step that `succeeded` or `warned` and built something, not after a test run   |
+| By hand           | The `unload_call` output in Query Editor v2, then the OrcaGlue job                          |
 | The procedure     | The PowerUser owns it, and deploys it by hand when it changes. The run only calls it        |
 | Who can call it   | Its owner, superusers and `orcavault_builder`, which each deploy grants `EXECUTE`           |
 | The success event | `OrcaVaultRunFinished` gets `unloadOutcome`                                                 |
@@ -41,13 +41,13 @@ s3://orcavault-<env>-warehouse-…/v1/            ▼
 `runs/<execution name>/unload/event.json` into the run's detail. A failed unload
 fails the execution, so the existing Slack rules report it:
 
-| dbt step                     | unload step                     | `outcome`                          | `unloadOutcome` |
+| dbt step                     | The unload                      | `outcome`                          | `unloadOutcome` |
 | ---------------------------- | ------------------------------- | ---------------------------------- | --------------- |
 | `succeeded`, `warned`        | succeeded                       | unchanged                          | `succeeded`     |
 | `succeeded`, `warned`        | the call failed                 | `failed`, with `run_unload_schema` | `failed`        |
 | `succeeded`, `warned`        | couldn't run, stopped, no event | `error`, with why                  | `failed`        |
 | `failed`, `error`, `skipped` | not started                     | unchanged                          | `not_run`       |
-| not a step                   | ran                             | the unload's                       | the unload's    |
+| built nothing, e.g. `test`   | not started                     | unchanged                          | `not_run`       |
 
 ### The orcavault fix
 
@@ -89,11 +89,10 @@ the team has approved the pull requests.
    aws ecr batch-delete-image --repository-name orcavault-run-dbt --image-ids imageTag="$REF"
    ```
 
-4. Run the `start_unload_command` output. Check that `unloadOutcome` is
-   `succeeded`, and that the manifests are new, see
+4. Check that the next scheduled dev run builds and unloads, i.e. that
+   `unloadOutcome` is `succeeded`, and that the manifests are new, see
    [Verification](#verification).
-5. Check that the next scheduled dev run builds and unloads.
-6. Delete the disabled Query Editor v2 scheduled query `QS2-UNLOAD-mart-dev`:
+5. Delete the disabled Query Editor v2 scheduled query `QS2-UNLOAD-mart-dev`:
 
    ```bash
    RULE=QS2-UNLOAD-mart-dev
@@ -101,32 +100,36 @@ the team has approved the pull requests.
    aws events delete-rule --name "$RULE"
    ```
 
-7. Deploy the orcaglue dev stack with `trigger-enabled: "true"`, and commit it
+6. Deploy the orcaglue dev stack with `trigger-enabled: "true"`, and commit it
    to the orcaglue pull request. Check that the next dev run starts the
    workflow.
 
 ### Gate: the team approves the pull requests
 
-Merge the orcavault pull request. Then set both environments'
-`release.auto.tfvars` to its merge commit in the orcahouse pull request, and
-merge it and the orcaglue one. Prod runs `d9af3f2`, which has no
-`run_unload_schema`, so the bump goes in the same pull request as prod's unload.
-The release also brings #53 (per-source CDC watermarks) and #56 (the
-`accreditation_lims` and `external_lims` marts).
+The orcavault pull request merged as `5ae4475`, after #55 (REDCap cases), whose
+`psa.redcap__case` reads `tsa.redcap__case`, which prod doesn't have yet. So
+both environments run `648ee17`, the pull request's head, until it does. Set
+both `release.auto.tfvars` to it in the orcahouse pull request, and merge it and
+the orcaglue one, which turns on prod's `trigger-enabled` too. Prod runs
+`d9af3f2`, which has no `run_unload_schema`, so the bump goes in the same pull
+request as prod's unload. Prod also gets orcavault pull requests #53 (per-source
+CDC watermarks) and #56 (the `accreditation_lims` and `external_lims` marts).
 
 ### Phase 2: prod
 
-8. Deploy the procedure in prod from the orcavault merge commit, as in step 2,
-   before step 9. Redeploy dev too if it changed during the review.
-9. Build the merge commit's image from orcahouse main, and apply dev and then
-   prod.
-10. Do steps 4 and 5 in prod.
-11. Do step 6 with `RULE=QS2-UNLOAD-mart-prod`.
-12. Do step 7 in prod, with a follow-up orcaglue pull request.
+7. Deploy the procedure in prod from `648ee17`, as in step 2, before step 8.
+   It's the same at orcavault main.
+8. Apply dev and then prod from orcahouse main. The `648ee17` image is dev's, so
+   rebuild it as in step 3 only if the runner changed during the review.
+9. Deploy the orcaglue prod stack from main. It replaces the job's schedule with
+   the workflow, its trigger, and the rule, turned on.
+10. Do step 4 in prod, and check that the run starts the workflow. To check
+    sooner, start a run with the `start_run_command` output.
+11. Do step 5 with `RULE=QS2-UNLOAD-mart-prod`.
 
 ### Phase 3: clean up
 
-13. Stop unloading and starting the job by hand.
+12. Stop unloading and starting the job by hand.
 
 ## Verification
 
@@ -141,11 +144,11 @@ aws glue get-workflow-runs --name orcaglue-dev-spreadsheet-mart-tables-workflow 
 
 ## Rollback
 
-| What             | How                                                                                         |
-| ---------------- | ------------------------------------------------------------------------------------------- |
-| The unload step  | Set the environment's `unload` to `null` and apply, or run with `"steps": ["crawl", "dbt"]` |
-| The Glue trigger | `trigger-enabled: "false"` and `pulumi up`. Aurora keeps its tables                         |
-| The procedure    | Its owner deploys an earlier ref, after taking the unload step out                          |
+| What                 | How                                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| The unload           | Set the environment's `unload` to `null` and apply                                           |
+| The Glue job's start | `trigger-enabled: "false"` and `pulumi up`, which disables the rule. Aurora keeps its tables |
+| The procedure        | Its owner deploys an earlier ref, after taking the unload out                                |
 
 ## Risks
 
@@ -158,6 +161,8 @@ aws glue get-workflow-runs --name orcaglue-dev-spreadsheet-mart-tables-workflow 
 
 ## Follow-ups
 
+- Release orcavault main to both environments once OrcaGlue's `redcap-case`
+  loads `tsa.redcap__case` in prod.
 - An alarm for when the job hasn't loaded Aurora for a day.
 - Start the mart crawler from the same event, rather than its schedule.
 - Load `accreditation_lims` and `external_lims` into Aurora.

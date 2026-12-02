@@ -112,17 +112,19 @@ grant role orcavault_builder to "IAMR:AWSReservedSSO_AWSPowerUserAccess_<suffix>
 ```
 
 Then, as the PowerUser, deploy the UNLOAD procedure from orcavault at the
-environment's ref, see [The unload](../README.md#the-unload):
+environment's ref, with dbt or in Query Editor v2, see step 4 of
+[Releasing a version](../README.md#releasing-a-version):
 
 ```bash
 dbt run-operation deploy_unload_schema
 ```
 
-Its owner should be the PowerUser, and its ACL should list `orcavault_builder`:
+Its owner should be the PowerUser, and `orcavault_builder` should have
+`EXECUTE`. A role's grants aren't in `proacl`:
 
 ```sql
-select pg_get_userbyid(proowner) as owner, array_to_string(proacl, ',') as acl
-from pg_proc_info where proname = 'unload_schema';
+select pg_get_userbyid(proowner) as owner from pg_proc_info where proname = 'unload_schema';
+select identity_name, privilege_type from svv_function_privileges where function_name = 'unload_schema';
 ```
 
 ## 5. Check the task
@@ -160,14 +162,14 @@ These should be loaded as part of the initial setup by running:
 
 ```bash
 ARN=$(terraform -chdir=environments/$ENV output -json orcavault_run | jq -r .state_machine_arn)
-aws stepfunctions start-execution --state-machine-arn "$ARN" --input '{"steps": ["crawl", "dbt"], "args": ["build", "--full-refresh", "--exclude", "resource_type:test", "--vars", "{\"load_legacy\": true}"]}'
+aws stepfunctions start-execution --state-machine-arn "$ARN" --input '{"args": ["build", "--full-refresh", "--exclude", "resource_type:test", "--vars", "{\"load_legacy\": true}"]}'
 ```
 
 This is a `dbt build` of every seed and model without tests, where each model
 with a legacy source reads it as well as its current sources. The exception is
 `hub_s3object`, which only reads the data portal's objects, which is why the
-tests are excluded. The seeds are built first, as some models read them. It
-doesn't unload, as step 8 does.
+tests are excluded. The seeds are built first, as some models read them. Its
+unload is replaced by step 8's.
 
 Wait for it to succeed before step 8, as a run doesn't start while another is
 still going. The status should be `SUCCEEDED` once it has:

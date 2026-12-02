@@ -44,8 +44,9 @@ variable "crawl_max_wait_minutes" {
 
 variable "unload" {
   description = <<-EOT
-    The unload step, see the README. s3_path is s3://<bucket>/<prefix> without a trailing slash, and
-    iam_role_arn defaults to the namespace's default role. Null leaves the step out.
+    The unload after each build, see The unload in the README. s3_path is s3://<bucket>/<prefix>
+    without a trailing slash, and iam_role_arn defaults to the namespace's default role. Null turns
+    it off.
   EOT
   type = object({
     schema       = string

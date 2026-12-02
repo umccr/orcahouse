@@ -50,7 +50,7 @@ resource "aws_ecs_task_definition" "dbt" {
           # dbt adds this to the metadata.env of its artifacts, such as run_results.json.
           { name = "DBT_ENV_CUSTOM_ENV_ENVIRONMENT", value = var.environment },
         ],
-        # The unload step reads these, see docker/runner/orcavault_runner/unload.py.
+        # The runner's unload step reads these, see docker/runner/orcavault_runner/unload.py.
         local.unload_enabled ? [
           { name = "ORCAVAULT_UNLOAD_SCHEMA", value = var.unload.schema },
           { name = "ORCAVAULT_UNLOAD_S3_PATH", value = var.unload.s3_path },

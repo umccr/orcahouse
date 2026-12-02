@@ -1,5 +1,6 @@
 # The Step Functions run definition for the orcavault runner. Each run crawls the CDC, builds
-# the dbt project, unloads the schema, and sends the run event, or does only the steps its input lists.
+# the dbt project, unloads the schema if the build applied its models, and sends the run event,
+# or does only the steps its input lists.
 
 locals {
   run_timeout_seconds    = var.run_timeout_hours * 3600
@@ -7,7 +8,7 @@ locals {
   crawl_max_wait_ms      = var.crawl_max_wait_minutes * 60000
 
   # This defines the steps that a run can do in the required order.
-  steps = concat(["crawl", "dbt"], local.unload_enabled ? ["unload"] : [])
+  steps = ["crawl", "dbt"]
 
   # Warning is a successful outcome because models were still applied correctly.
   succeeded_outcomes = ["succeeded", "warned"]
@@ -33,12 +34,6 @@ locals {
   no_event_detail = merge(local.empty_event_detail, {
     outcome = "error"
     error   = "The runner wrote no event. The task may have failed to start, or been killed. Check the execution for details"
-  })
-
-  # The detail of a run that only unloads.
-  unload_only_detail = merge(local.empty_event_detail, {
-    outcome = "succeeded"
-    error   = null
   })
 
   no_unload_event_detail = merge(local.empty_event_detail, {
@@ -71,7 +66,7 @@ locals {
     BackoffRate     = 2
   }
 
-  # The dbt and unload steps both run the dbt task.
+  # RunDbt and RunUnload both run the dbt task.
   run_task_arguments = {
     Cluster        = aws_ecs_cluster.this.arn
     TaskDefinition = aws_ecs_task_definition.dbt.arn
@@ -284,23 +279,22 @@ resource "aws_sfn_state_machine" "run" {
         Next   = "ShouldRunDbt"
       }
 
-      # An unload also checks that no other run is going.
       ShouldRunDbt = {
         Type = "Choice"
         Choices = [
           {
-            Condition = "{% 'dbt' in $steps or 'unload' in $steps %}"
+            Condition = "{% 'dbt' in $steps %}"
             Next      = "CheckNoRunInProgress"
           }
         ]
         Default = "NoDbtStep"
       }
 
-      # Without the dbt or unload step there is no run event to report the crawls, so the
-      # execution fails if one didn't finish.
+      # Without the dbt step there is no run event to report the crawls, so the execution fails
+      # if one didn't finish.
       NoDbtStep = {
         Type    = "Choice"
-        Comment = "Neither dbt nor the unload is one of the steps, so the execution ends without a run or its event."
+        Comment = "dbt isn't one of the steps, so the execution ends without a run or its event."
         Choices = [
           {
             Condition = "{% $crawlIncomplete != '' %}"
@@ -340,13 +334,9 @@ resource "aws_sfn_state_machine" "run" {
           {
             Condition = "{% $states.input > 0 %}"
             Next      = "RunInProgress"
-          },
-          {
-            Condition = "{% 'dbt' in $steps %}"
-            Next      = "RunDbt"
-          },
+          }
         ]
-        Default = "UnloadOnly"
+        Default = "RunDbt"
       }
 
       RunInProgress = {
@@ -408,26 +398,20 @@ resource "aws_sfn_state_machine" "run" {
         Next = "ShouldUnload"
       }
 
-      # Only after a build that applied its models.
+      # Only after a run that applied its models, in an environment with an unload. A test-only
+      # run builds nothing, so it doesn't unload.
       ShouldUnload = {
         Type = "Choice"
         Choices = [
           {
-            Condition = "{% 'unload' in $steps and $detail.outcome in ${jsonencode(local.succeeded_outcomes)} %}"
+            Condition = "{% ${local.unload_enabled} and $detail.outcome in ${jsonencode(local.succeeded_outcomes)} and $detail.modelsSucceeded > 0 %}"
             Next      = "RunUnload"
           }
         ]
         Default = "AddRunFields"
       }
 
-      UnloadOnly = {
-        Type    = "Pass"
-        Comment = "dbt isn't one of the steps, so the run's detail is the unload's."
-        Assign  = { detail = local.unload_only_detail, taskArn = null }
-        Next    = "RunUnload"
-      }
-
-      # The dbt task again, as the unload step, see docker/runner/orcavault_runner/unload.py.
+      # The dbt task again, as the runner's unload step, see docker/runner/orcavault_runner/unload.py.
       RunUnload = {
         Type           = "Task"
         Resource       = "arn:aws:states:::ecs:runTask.sync"
@@ -477,13 +461,13 @@ resource "aws_sfn_state_machine" "run" {
         Next = "AddUnloadOutcome"
       }
 
-      # The logs are the dbt task's, unless the unload didn't succeed or there was no dbt task.
+      # The logs are the dbt task's, unless the unload didn't succeed.
       AddUnloadOutcome = {
         Type    = "Pass"
         Comment = "Adds how the unload went to the run's detail."
         Assign = {
           detail  = local.with_unload_outcome
-          taskArn = "{% ($unloadDetail.outcome = 'succeeded' and $boolean($taskArn)) ? $taskArn : $unloadTaskArn %}"
+          taskArn = "{% $unloadDetail.outcome = 'succeeded' ? $taskArn : $unloadTaskArn %}"
         }
         Next = "AddRunFields"
       }
