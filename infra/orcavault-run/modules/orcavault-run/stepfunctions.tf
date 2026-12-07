@@ -1,9 +1,15 @@
-# The Step Functions run definition for the orcavault runner. Each run crawls the CDC,
-# builds the dbt project, and sends the run event, or does only the steps its input lists.
+# The Step Functions run definition for the orcavault runner. Each run crawls the CDC, builds
+# the dbt project, unloads the schema if the build applied its models, and sends the run event,
+# or does only the steps its input lists.
 
 locals {
-  run_timeout_seconds = var.run_timeout_hours * 3600
-  crawl_max_wait_ms   = var.crawl_max_wait_minutes * 60000
+  run_timeout_seconds    = var.run_timeout_hours * 3600
+  unload_timeout_seconds = var.unload_timeout_minutes * 60
+  crawl_max_wait_ms      = var.crawl_max_wait_minutes * 60000
+  unload_max_wait_ms     = var.unload_max_wait_minutes * 60000
+
+  # The Glue job run states that may still be reading the unload's files.
+  glue_job_running_states = ["STARTING", "RUNNING", "STOPPING", "WAITING"]
 
   # This defines the steps that a run can do in the required order.
   steps = ["crawl", "dbt"]
@@ -21,17 +27,64 @@ locals {
     testsFailed     = 0
     failedNodes     = ""
     warnedNodes     = ""
+    unloadOutcome   = "not_run"
   }
 
   run_in_progress_detail = merge(local.empty_event_detail, {
     outcome = "skipped"
-    error   = "Another OrcaVault dbt task was still running, so this run didn't start"
+    error   = "An earlier OrcaVault run or a dbt task was still going, so this run didn't start"
   })
+
+  # Running dbt tasks plus earlier running executions, so of two that check at once, one runs.
+  # StartDate has whole seconds, so times are compared in seconds, with the ARN as the tie-break.
+  runs_in_progress = replace(trimspace(<<-EOT
+    {% (
+      $me := $states.context.Execution.Id;
+      $started := $floor($toMillis($states.context.Execution.StartTime) / 1000);
+      $states.input + $count($states.result.Executions[
+        ExecutionArn != $me and (
+          $floor($toMillis(StartDate) / 1000) < $started or
+          ($floor($toMillis(StartDate) / 1000) = $started and ExecutionArn < $me)
+        )
+      ])
+    ) %}
+  EOT
+  ), "\n", " ")
+
+  # Null without unload.glue_job_name.
+  glue_job_still_running_detail = local.wait_for_glue_job ? merge(local.empty_event_detail, {
+    outcome = "error"
+    error   = "The Glue job ${local.glue_job_name} was still running after ${var.unload_max_wait_minutes} minutes, so the unload didn't start"
+  }) : null
+
+  glue_job_unchecked_detail = local.wait_for_glue_job ? merge(local.empty_event_detail, {
+    outcome = "error"
+    error   = "The Glue job ${local.glue_job_name} couldn't be checked, so the unload didn't start. Check the execution for details"
+  }) : null
 
   no_event_detail = merge(local.empty_event_detail, {
     outcome = "error"
     error   = "The runner wrote no event. The task may have failed to start, or been killed. Check the execution for details"
   })
+
+  no_unload_event_detail = merge(local.empty_event_detail, {
+    outcome = "error"
+    error   = "The unload wrote no event. The task may have failed to start, or been killed. Check the execution for details"
+  })
+
+  # Adds unloadOutcome to the run's detail. A failed unload becomes the run's outcome. Joined onto
+  # one line for the definition.
+  with_unload_outcome = replace(trimspace(<<-EOT
+    {% $unloadDetail.outcome = 'succeeded'
+      ? $merge([$detail, {'unloadOutcome': 'succeeded'}])
+      : $merge([$detail, {
+          'outcome': $unloadDetail.outcome,
+          'error': $unloadDetail.error,
+          'failedNodes': $unloadDetail.failedNodes,
+          'unloadOutcome': 'failed'
+        }]) %}
+  EOT
+  ), "\n", " ")
 
   # The run's detail, i.e. the runner's event or one of the above, and the fields every run
   # event has.
@@ -43,6 +96,51 @@ locals {
     MaxAttempts     = 3
     BackoffRate     = 2
   }
+
+  # RunDbt and RunUnload both run the dbt task.
+  run_task_arguments = {
+    Cluster        = aws_ecs_cluster.this.arn
+    TaskDefinition = aws_ecs_task_definition.dbt.arn
+    LaunchType     = "FARGATE"
+    NetworkConfiguration = {
+      AwsvpcConfiguration = {
+        Subnets        = data.aws_subnets.uom_private_subnets_ids.ids
+        SecurityGroups = [data.aws_security_group.uom_primary_sg.id]
+        AssignPublicIp = "DISABLED"
+      }
+    }
+  }
+
+  # Only failures to start the task are retried, such as throttling or no Fargate capacity.
+  retry_task_start = {
+    ErrorEquals     = ["ECS.AmazonECSException", "AmazonECS.Unknown"]
+    IntervalSeconds = 60
+    MaxAttempts     = 3
+    BackoffRate     = 2
+  }
+
+  # A failed .sync step's task, from its error, to link its logs.
+  failed_task_arn = trimspace(<<-EOT
+    {% ($task := $match($states.errorOutput.Cause, /"TaskArn"\s*:\s*"([^"]+)"/, 1); $task ? $task[0].groups[0] : null) %}
+  EOT
+  )
+
+  read_event_retry = [
+    # A timed out task is stopped without waiting, which means the runner can take up to the
+    # container's stopTimeout to write its event.
+    {
+      ErrorEquals     = ["S3.NoSuchKeyException"]
+      IntervalSeconds = 30
+      MaxAttempts     = 5
+      BackoffRate     = 1
+    },
+    {
+      ErrorEquals     = ["States.ALL"]
+      IntervalSeconds = 5
+      MaxAttempts     = 3
+      BackoffRate     = 2
+    },
+  ]
 }
 
 resource "aws_cloudwatch_log_group" "states" {
@@ -63,11 +161,11 @@ resource "aws_sfn_state_machine" "run" {
   }
 
   definition = jsonencode({
-    Comment       = "Crawls the CDC, then runs the OrcaVault dbt project on Redshift Serverless."
+    Comment       = "Crawls the CDC, runs the OrcaVault dbt project on Redshift Serverless, then unloads the schema."
     QueryLanguage = "JSONata"
     StartAt       = "ReadSteps"
 
-    States = {
+    States = merge({
       ReadSteps = {
         Type    = "Pass"
         Comment = "The steps to run."
@@ -247,7 +345,8 @@ resource "aws_sfn_state_machine" "run" {
         Type = "Succeed"
       }
 
-      # Overlapping runs are not safe so ensure that there is no concurrent executions.
+      # Overlapping runs are not safe so ensure that there is no concurrent executions. This
+      # counts dbt tasks, including any started by debug_command.
       CheckNoRunInProgress = {
         Type     = "Task"
         Resource = "arn:aws:states:::aws-sdk:ecs:listTasks"
@@ -257,6 +356,19 @@ resource "aws_sfn_state_machine" "run" {
           DesiredStatus = "RUNNING"
         }
         Output = "{% $count($states.result.TaskArns) %}"
+        Retry  = [local.retry_api_errors]
+        Next   = "CheckNoEarlierRun"
+      }
+
+      # An execution has no task between its dbt and unload tasks, so executions count too.
+      CheckNoEarlierRun = {
+        Type     = "Task"
+        Resource = "arn:aws:states:::aws-sdk:sfn:listExecutions"
+        Arguments = {
+          StateMachineArn = "{% $states.context.StateMachine.Id %}"
+          StatusFilter    = "RUNNING"
+        }
+        Output = local.runs_in_progress
         Retry  = [local.retry_api_errors]
         Next   = "IsRunInProgress"
       }
@@ -274,7 +386,7 @@ resource "aws_sfn_state_machine" "run" {
 
       RunInProgress = {
         Type    = "Pass"
-        Comment = "Another OrcaVault dbt task is still running, so this run doesn't start."
+        Comment = "An earlier OrcaVault run or a dbt task is still going, so this run doesn't start."
         Assign  = { detail = local.run_in_progress_detail, taskArn = null }
         Next    = "AddRunFields"
       }
@@ -285,17 +397,7 @@ resource "aws_sfn_state_machine" "run" {
         Type           = "Task"
         Resource       = "arn:aws:states:::ecs:runTask.sync"
         TimeoutSeconds = local.run_timeout_seconds
-        Arguments = {
-          Cluster        = aws_ecs_cluster.this.arn
-          TaskDefinition = aws_ecs_task_definition.dbt.arn
-          LaunchType     = "FARGATE"
-          NetworkConfiguration = {
-            AwsvpcConfiguration = {
-              Subnets        = data.aws_subnets.uom_private_subnets_ids.ids
-              SecurityGroups = [data.aws_security_group.uom_primary_sg.id]
-              AssignPublicIp = "DISABLED"
-            }
-          }
+        Arguments = merge(local.run_task_arguments, {
           Overrides = {
             ContainerOverrides = [
               {
@@ -308,28 +410,14 @@ resource "aws_sfn_state_machine" "run" {
               }
             ]
           }
-        }
-
-        # Only failures to start the task are retried, such as throttling or no Fargate capacity.
-        Retry = [
-          {
-            ErrorEquals     = ["ECS.AmazonECSException", "AmazonECS.Unknown"]
-            IntervalSeconds = 60
-            MaxAttempts     = 3
-            BackoffRate     = 2
-          }
-        ]
+        })
+        Retry  = [local.retry_task_start]
         Assign = { taskArn = "{% $states.result.TaskArn %}" }
         Catch = [
           {
             ErrorEquals = ["States.ALL"]
-            Assign = {
-              taskArn = trimspace(<<-EOT
-                {% ($task := $match($states.errorOutput.Cause, /"TaskArn"\s*:\s*"([^"]+)"/, 1); $task ? $task[0].groups[0] : null) %}
-              EOT
-              )
-            }
-            Next = "ReadEvent"
+            Assign      = { taskArn = local.failed_task_arn }
+            Next        = "ReadEvent"
           }
         ]
         Next = "ReadEvent"
@@ -344,22 +432,7 @@ resource "aws_sfn_state_machine" "run" {
         }
         Assign = { detail = "{% $parse($states.result.Body) %}" }
         Output = {}
-        Retry = [
-          # A timed out task is stopped without waiting, which means the runner
-          # can take up to the container's stopTimeout to write its event.
-          {
-            ErrorEquals     = ["S3.NoSuchKeyException"]
-            IntervalSeconds = 30
-            MaxAttempts     = 5
-            BackoffRate     = 1
-          },
-          {
-            ErrorEquals     = ["States.ALL"]
-            IntervalSeconds = 5
-            MaxAttempts     = 3
-            BackoffRate     = 2
-          },
-        ]
+        Retry  = local.read_event_retry
         Catch = [
           {
             ErrorEquals = ["States.ALL"]
@@ -367,6 +440,136 @@ resource "aws_sfn_state_machine" "run" {
             Next        = "AddRunFields"
           }
         ]
+        Next = "ShouldUnload"
+      }
+
+      # Only after a run that applied its models, in an environment with an unload. A test-only
+      # run builds nothing, so it doesn't unload.
+      ShouldUnload = {
+        Type = "Choice"
+        Choices = [
+          {
+            Condition = "{% ${local.unload_enabled} and $detail.outcome in ${jsonencode(local.succeeded_outcomes)} and $detail.modelsSucceeded > 0 %}"
+            Next      = local.wait_for_glue_job ? "StartGlueJobWait" : "RunUnload"
+          }
+        ]
+        Default = "AddRunFields"
+      }
+      }, {
+      # Only with unload.glue_job_name: the unload waits while that job runs, so it doesn't replace
+      # files the job is importing, or send an event that the job's busy workflow would drop.
+      for name, state in {
+        StartGlueJobWait = {
+          Type    = "Pass"
+          Comment = "Waits while the Glue job that reads the unload is running."
+          Assign  = { glueJobWaitStart = "{% $millis() %}" }
+          Next    = "CheckGlueJob"
+        }
+
+        # The job's runs rather than its workflow's, so a run started by hand counts too.
+        CheckGlueJob = {
+          Type      = "Task"
+          Resource  = "arn:aws:states:::aws-sdk:glue:getJobRuns"
+          Arguments = { JobName = local.glue_job_name, MaxResults = 10 }
+          Output    = "{% $count($states.result.JobRuns[JobRunState in ${jsonencode(local.glue_job_running_states)}]) %}"
+          Retry     = [local.retry_api_errors]
+          Catch = [
+            {
+              ErrorEquals = ["States.ALL"]
+              Assign      = { unloadDetail = local.glue_job_unchecked_detail, unloadTaskArn = null }
+              Next        = "AddUnloadOutcome"
+            }
+          ]
+          Next = "IsGlueJobRunning"
+        }
+
+        IsGlueJobRunning = {
+          Type = "Choice"
+          Choices = [
+            {
+              Condition = "{% $states.input = 0 %}"
+              Next      = "RunUnload"
+            },
+            {
+              Condition = "{% $millis() - $glueJobWaitStart > ${local.unload_max_wait_ms} %}"
+              Next      = "GlueJobStillRunning"
+            },
+          ]
+          Default = "WaitForGlueJob"
+        }
+
+        WaitForGlueJob = {
+          Type    = "Wait"
+          Seconds = 60
+          Next    = "CheckGlueJob"
+        }
+
+        GlueJobStillRunning = {
+          Type   = "Pass"
+          Assign = { unloadDetail = local.glue_job_still_running_detail, unloadTaskArn = null }
+          Next   = "AddUnloadOutcome"
+        }
+      } : name => state if local.wait_for_glue_job
+      }, {
+
+      # The dbt task again, as the runner's unload step, see docker/runner/orcavault_runner/unload.py.
+      RunUnload = {
+        Type           = "Task"
+        Resource       = "arn:aws:states:::ecs:runTask.sync"
+        TimeoutSeconds = local.unload_timeout_seconds
+        Arguments = merge(local.run_task_arguments, {
+          Overrides = {
+            ContainerOverrides = [
+              {
+                Name = local.container_name
+                Environment = [
+                  { Name = "ORCAVAULT_RUN_ID", Value = "{% $states.context.Execution.Name %}" },
+                  { Name = "ORCAVAULT_RUN_STEP", Value = "unload" },
+                ]
+              }
+            ]
+          }
+        })
+        Retry  = [local.retry_task_start]
+        Assign = { unloadTaskArn = "{% $states.result.TaskArn %}" }
+        Catch = [
+          {
+            ErrorEquals = ["States.ALL"]
+            Assign      = { unloadTaskArn = local.failed_task_arn }
+            Next        = "ReadUnloadEvent"
+          }
+        ]
+        Next = "ReadUnloadEvent"
+      }
+
+      ReadUnloadEvent = {
+        Type     = "Task"
+        Resource = "arn:aws:states:::aws-sdk:s3:getObject"
+        Arguments = {
+          Bucket = aws_s3_bucket.results.bucket
+          Key    = "{% '${local.results_prefix}' & $states.context.Execution.Name & '/unload/event.json' %}"
+        }
+        Assign = { unloadDetail = "{% $parse($states.result.Body) %}" }
+        Output = {}
+        Retry  = local.read_event_retry
+        Catch = [
+          {
+            ErrorEquals = ["States.ALL"]
+            Assign      = { unloadDetail = local.no_unload_event_detail }
+            Next        = "AddUnloadOutcome"
+          }
+        ]
+        Next = "AddUnloadOutcome"
+      }
+
+      # The logs are the dbt task's, unless the unload didn't succeed.
+      AddUnloadOutcome = {
+        Type    = "Pass"
+        Comment = "Adds how the unload went to the run's detail."
+        Assign = {
+          detail  = local.with_unload_outcome
+          taskArn = "{% $unloadDetail.outcome = 'succeeded' ? $taskArn : $unloadTaskArn %}"
+        }
         Next = "AddRunFields"
       }
 
@@ -424,7 +627,7 @@ resource "aws_sfn_state_machine" "run" {
         Error = "{% $detail.outcome %}"
         Cause = "{% $detail.error ? $detail.error : 'The run ended with ' & $detail.outcome & ': ' & $detail.failedNodes %}"
       }
-    }
+    })
   })
 
   # Creating the state machine checks that the role can deliver its logs.
