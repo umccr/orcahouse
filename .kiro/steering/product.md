@@ -10,10 +10,7 @@ OrcaHouse is the data-warehouse program that captures, consolidates, history-tra
 
 **OrcaVault** is the first EDW under OrcaHouse. It serves the OrcaBus domain.
 
-This repo is a **monorepo** holding three things:
-- `infra/` — the warehouse infrastructure (Terraform, plus the mart GraphQL API).
-- `orcavault/` — the **legacy PostgreSQL dbt project** that builds the `psa` → `dcl` → `mart` layers.
-- `dev/` — a Docker Compose local Postgres stack for developing that dbt project.
+This repo holds the warehouse infrastructure (Terraform) under `infra/`, for the Redshift + data lake warehouse in the UniMelb warehouse account `115253169271`.
 
 ## Warehouse layering (vocabulary)
 
@@ -25,37 +22,26 @@ Use these terms verbatim; they come from `orcahouse-doc/glossary.md` and drive s
 
 The dbt schemas are literally `psa`, `dcl`, `mart`. Standard DV2 columns: `LDTS` (load date timestamp), `RSRC` (record source), hash keys.
 
-## Two generations — read this before touching anything
+## Data flow
 
-OrcaHouse is mid-migration across two architectures and two sets of AWS accounts. Both exist in this repo at once.
+- OrcaBus Aurora → DMS CDC → S3 landing zone (Parquet) → Glue crawlers → Redshift Serverless (`orcavault` DB).
+- The dbt project (dbt-redshift) lives in the **sibling `umccr/orcavault` repo**. This repo runs it daily (`infra/orcavault-run`).
+- Non-RDBMS sourcing (spreadsheets/CSV → TSA) lives in the **sibling `umccr/OrcaGlue` repo** (Pulumi + Glue).
+- Marts are published back to S3 (Parquet) and shared cross-account via Lake Formation.
 
-1. **Legacy path (PostgreSQL, UMCCR prod account `472057503814`) — this is the LIVE serving path.**
-   - Legacy Aurora PostgreSQL cluster `orcahouse-db` (database `orcavault`).
-   - The `orcavault/` dbt project (dbt-postgres) runs daily on ECS Fargate against it.
-   - The only mart GraphQL API (`infra/api`, `mart.prod.umccr.org`) and the only live Athena catalog (`infra/athena/legacy`) read its `mart` schema.
-   - Several READMEs here mark `dev/`, `orcavault/`, `infra/glue/`, and `infra/aurora/environments/umccr-prod/` as DEPRECATED. **They are deprecated in intent but still in production.** Do not treat "deprecated" as "dead." The legacy stack is what currently feeds the UI, the API, and Athena.
+## Legacy PostgreSQL warehouse
 
-2. **New warehouse path (Redshift + data lake, UniMelb warehouse account `115253169271`) — the migration target.**
-   - OrcaBus Aurora → DMS CDC → S3 landing zone (Parquet) → Glue crawlers → Redshift Serverless (`orcavault` DB).
-   - The Redshift rebuild of the dbt project lives in the **sibling `umccr/orcavault` repo** (dbt-redshift), not here.
-   - Non-RDBMS sourcing (spreadsheets/CSV → TSA) is moving to the **sibling `umccr/OrcaGlue` repo** (Pulumi + Glue), replacing `infra/glue/` here.
-   - Marts are published back to S3 (Parquet) and shared cross-account via Lake Formation.
-
-When a change touches "the warehouse," always establish **which generation and which account** it belongs to first.
+The previous generation (Aurora PostgreSQL `orcahouse-db` in UMCCR prod account `472057503814`, the dbt-postgres project, the mart GraphQL API, the federated Athena catalog, the event-ingestion Lambdas) is no longer on `main`. It is maintained on the **`legacy-postgresql-warehouse`** branch while the Redshift warehouse takes over. It is still live: do not assume a legacy component is gone from production because it is gone from `main`.
 
 ## Downstream consumers
 
-- **OrcaHouse UI** (`umccr/orcahouse-ui`): a static Next.js app at `https://portal.umccr.org/orcahouse/` that queries the mart GraphQL API with a Cognito JWT.
-- **Mart GraphQL API** (`infra/api`): PostGraphile on Lambda, exposing the `mart` schema read-only at `mart.prod.umccr.org`.
-- **Athena**: federated query over the legacy mart (`orcavault.mart.<table>`), and warehouse-account workgroups for the dbt-redshift / lake path.
-
-## Mart catalogue and maturity
-
-Marts are tagged **STABLE** or **DEMO** in `orcavault/seeds/dictionary/dictionary__data_mart_catalog.csv`. The UI mirrors this. Treat STABLE marts as consumer-facing contracts; DEMO marts are provisional. The legacy repo currently publishes more marts than the Redshift rebuild — parity is a work in progress, so do not assume a mart that exists in one generation exists in the other.
+- **OrcaHouse UI** (`umccr/orcahouse-ui`): a static Next.js app at `https://portal.umccr.org/orcahouse/` (currently served by the legacy mart GraphQL API).
+- **Athena**: warehouse-account workgroups (`infra/athena/workgroup`) for the lake path.
+- **UMCCR prod account**: Lake Formation resource links to the shared marts (`infra/lakeformation/environments/umccr-prod`).
 
 ## Sibling repos (context, not in this repo)
 
-- `umccr/orcavault` — the Redshift/dbt-redshift rebuild of the dbt project.
-- `umccr/OrcaGlue` — Pulumi-deployed Glue ETL for TSA sourcing (successor to `infra/glue/`).
+- `umccr/orcavault` — the dbt-redshift project.
+- `umccr/OrcaGlue` — Pulumi-deployed Glue ETL for TSA sourcing.
 - `umccr/orcahouse-doc` — architecture, glossary, ERDs, generated dbt docs.
 - `umccr/orcahouse-ui` — the consumer UI.
