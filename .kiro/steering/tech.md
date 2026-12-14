@@ -12,7 +12,7 @@ OrcaHouse is infrastructure-as-code for the Redshift + data lake warehouse. Regi
 - Only `infra/service/ec2/warehouse-mgmt` and `infra/workload/orcavault-run` are validated in CI (`make test-iac`, with mock providers where tests exist). Other stacks are not fmt/validate-checked by CI — run `terraform fmt`/`validate` yourself before committing IaC changes.
 
 ### Known IaC gaps (don't "fix" without checking)
-- Some stacks are missing `.terraform.lock.hcl` (`infra/service/glue-crawler/orcavault-db/environments/prod`, `infra/service/vpc/peer-main-vpc`).
+- Non-deployed stacks (`infra/service/vpc/{peer-main-vpc,transit-gateways,warehouse-vpc}`) deliberately have no `.terraform.lock.hcl`. `infra/service/glue-crawler/orcavault-db/environments/prod` is also missing one.
 - Unpinned by design or by oversight: the transit-gateway module (no version), the CI Terraform version. Pin deliberately, not reflexively.
 
 ## Transformation — dbt
