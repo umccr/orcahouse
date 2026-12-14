@@ -1,6 +1,0 @@
--r requirements.txt
-
-https://github.com/awslabs/aws-glue-libs/archive/refs/tags/v4.0.zip
-pyspark==3.3.2
-pytest
-boto3

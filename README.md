@@ -8,6 +8,8 @@ For user guide and project documentation, please refer to https://github.com/umc
 
 For the Centre user stories tracking, please refer to https://github.com/umccr/orcahouse-project
 
+This repo holds the Redshift + data lake warehouse. The legacy PostgreSQL warehouse (`orcahouse-db`, dbt-postgres, mart GraphQL API) is maintained on the [`legacy-postgresql-warehouse`](https://github.com/umccr/orcahouse/tree/legacy-postgresql-warehouse) branch.
+
 ## System Requirement
 
 This is the monorepo for _long-serving_ infrastructure components of "the OrcaHouse" – the system.

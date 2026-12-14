@@ -7,10 +7,6 @@ __pycache__/
 .env
 .temp/
 
-# exclude any local dev data
-dev/data/*
-!dev/data/.gitkeep
-
 .terraform/
 terraform.tfstate.d/
 
