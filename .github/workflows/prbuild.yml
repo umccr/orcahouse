@@ -71,6 +71,10 @@ jobs:
         with:
           version: "0.12.19"
 
+      - name: Check the infra stack catalog
+        run: |
+          make test-catalog
+
       - name: Run OrcaVault runner testing
         run: |
           make test-runner

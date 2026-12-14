@@ -14,14 +14,18 @@ deep: scan
 baseline:
 	@detect-secrets scan --exclude-files '^(.venv/|.local/|.terraform/|terraform.tfstate.d/|dbt_packages/|logs/)|package-lock.yml' > .secrets.baseline
 
-# The OrcaVault runner using uv, see infra/orcavault-run/README.md.
+# Every Terraform root is listed once in infra/stacks.yaml, with a backend key that follows the convention.
+test-catalog:
+	@python3 infra/check_catalog.py
+
+# The OrcaVault runner using uv, see infra/workload/orcavault-run/README.md.
 test-runner:
-	@(cd infra/orcavault-run/docker/runner && uv run --locked ruff check && uv run --locked ruff format --check && uv run --locked pytest)
+	@(cd infra/workload/orcavault-run/docker/runner && uv run --locked ruff check && uv run --locked ruff format --check && uv run --locked pytest)
 
 # NOTE: not suitable target for local running but specifically setup for anonymous CI runner  ~victor
 test-iac:
-	@(cd infra/ec2/warehouse-mgmt && terraform init -backend=false && terraform fmt -check && terraform validate && terraform test)
-	@(cd infra/orcavault-run/modules/orcavault-run && terraform init -backend=false && terraform fmt -check && terraform validate && terraform test)
-	@(cd infra/orcavault-run/account-wide && terraform init -backend=false && terraform fmt -check && terraform validate)
-	@(cd infra/orcavault-run/environments/dev && terraform init -backend=false && terraform fmt -check && terraform validate)
-	@(cd infra/orcavault-run/environments/prod && terraform init -backend=false && terraform fmt -check && terraform validate)
+	@(cd infra/service/ec2/warehouse-mgmt && terraform init -backend=false && terraform fmt -check && terraform validate && terraform test)
+	@(cd infra/workload/orcavault-run/modules/orcavault-run && terraform init -backend=false && terraform fmt -check && terraform validate && terraform test)
+	@(cd infra/workload/orcavault-run/account-wide && terraform init -backend=false && terraform fmt -check && terraform validate)
+	@(cd infra/workload/orcavault-run/environments/dev && terraform init -backend=false && terraform fmt -check && terraform validate)
+	@(cd infra/workload/orcavault-run/environments/prod && terraform init -backend=false && terraform fmt -check && terraform validate)

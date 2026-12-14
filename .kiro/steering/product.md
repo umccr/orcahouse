@@ -25,7 +25,7 @@ The dbt schemas are literally `psa`, `dcl`, `mart`. Standard DV2 columns: `LDTS`
 ## Data flow
 
 - OrcaBus Aurora → DMS CDC → S3 landing zone (Parquet) → Glue crawlers → Redshift Serverless (`orcavault` DB).
-- The dbt project (dbt-redshift) lives in the **sibling `umccr/orcavault` repo**. This repo runs it daily (`infra/orcavault-run`).
+- The dbt project (dbt-redshift) lives in the **sibling `umccr/orcavault` repo**. This repo runs it daily (`infra/workload/orcavault-run`).
 - Non-RDBMS sourcing (spreadsheets/CSV → TSA) lives in the **sibling `umccr/OrcaGlue` repo** (Pulumi + Glue).
 - Marts are published back to S3 (Parquet) and shared cross-account via Lake Formation.
 
@@ -36,8 +36,8 @@ The previous generation (Aurora PostgreSQL `orcahouse-db` in UMCCR prod account 
 ## Downstream consumers
 
 - **OrcaHouse UI** (`umccr/orcahouse-ui`): a static Next.js app at `https://portal.umccr.org/orcahouse/` (currently served by the legacy mart GraphQL API).
-- **Athena**: warehouse-account workgroups (`infra/athena/workgroup`) for the lake path.
-- **UMCCR prod account**: Lake Formation resource links to the shared marts (`infra/lakeformation/environments/umccr-prod`).
+- **Athena**: warehouse-account workgroups (`infra/service/athena/workgroup`) for the lake path.
+- **UMCCR prod account**: Lake Formation resource links to the shared marts (`infra/service/lakeformation/environments/umccr-prod`).
 
 ## Sibling repos (context, not in this repo)
 
