@@ -1,0 +1,6 @@
+# The root README is the landing page; changes need a maintainer's review.
+/README.md @victorskl
+
+# Architecture docs: a pointer page and the repo structure (decision 0008); changes need a maintainer's review.
+/docs/architecture/README.md @victorskl
+/docs/architecture/structure.md @victorskl

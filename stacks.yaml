@@ -1,146 +1,147 @@
-# Catalog of every Terraform root under infra/. See README.md for the kinds and fields.
+# Catalog of every Terraform root under infra/. The kinds, fields and conventions are in
+# docs/architecture/structure.md.
 # Checked by `make test-catalog`: every root is listed exactly once, and each backend key
 # matches the convention (or the explicit state_key, where one is given).
 #
 # Fields:
-#   path       root directory, relative to infra/
-#   kind       service | workload | shared (the first path segment)
+#   path       root directory from the repo root, starting with infra/
+#   kind       service | workload | shared (the path segment after infra/)
 #   workload   workload name (kind: workload only)
 #   services   AWS services the root provisions
 #   account    AWS account the root deploys to
 #   env        dev | prod | all (one root serving both environments)
-#   state_key  only when the key does not follow 115253169271/orcahouse/<path>/terraform.tfstate
+#   state_key  only when the key does not follow 115253169271/orcahouse/<path under infra/>/terraform.tfstate
 
 # --- service -------------------------------------------------------------------------------
 
-- path: service/athena/workgroup
+- path: infra/service/athena/workgroup
   kind: service
   services: [athena]
   account: "115253169271"
   env: all
 
-- path: service/aurora/environments/dev
+- path: infra/service/aurora/environments/dev
   kind: service
   services: [rds, iam]
   account: "115253169271"
   env: dev
 
-- path: service/aurora/environments/prod
+- path: infra/service/aurora/environments/prod
   kind: service
   services: [rds, iam]
   account: "115253169271"
   env: prod
 
-- path: service/dms/orcabus-db
+- path: infra/service/dms/orcabus-db
   kind: service
   services: [dms, iam, glue, kinesis, sns, cloudwatch]
   account: "115253169271"
   env: all
 
-- path: service/ec2/account-wide
+- path: infra/service/ec2/account-wide
   kind: service
   services: [ec2, iam]
   account: "115253169271"
   env: all
 
-- path: service/ec2/warehouse-mgmt
+- path: infra/service/ec2/warehouse-mgmt
   kind: service
   services: [ec2]
   account: "115253169271"
   env: all
 
-- path: service/glue-crawler/orcabus-db
+- path: infra/service/glue-crawler/orcabus-db
   kind: service
   services: [glue, iam, lakeformation]
   account: "115253169271"
   env: all
 
-- path: service/glue-crawler/orcavault-db/environments/dev
+- path: infra/service/glue-crawler/orcavault-db/environments/dev
   kind: service
   services: [glue, iam, lakeformation]
   account: "115253169271"
   env: dev
 
-- path: service/glue-crawler/orcavault-db/environments/prod
+- path: infra/service/glue-crawler/orcavault-db/environments/prod
   kind: service
   services: [glue, iam, lakeformation]
   account: "115253169271"
   env: prod
 
-- path: service/lakeformation/environments/warehouse
+- path: infra/service/lakeformation/environments/warehouse
   kind: service
   services: [lakeformation, glue, ram]
   account: "115253169271"
   env: all
 
-- path: service/lakeformation/environments/umccr-prod
+- path: infra/service/lakeformation/environments/umccr-prod
   kind: service
   services: [lakeformation, glue]
   account: "472057503814"
   env: prod
   state_key: orcahouse/service/lakeformation/environments/umccr-prod/terraform.tfstate
 
-- path: service/redshift/environments/dev
+- path: infra/service/redshift/environments/dev
   kind: service
   services: [redshift-serverless, iam]
   account: "115253169271"
   env: dev
 
-- path: service/redshift/environments/prod
+- path: infra/service/redshift/environments/prod
   kind: service
   services: [redshift-serverless, iam]
   account: "115253169271"
   env: prod
 
-- path: service/s3/landing-zone
+- path: infra/service/s3/landing-zone
   kind: service
   services: [s3]
   account: "115253169271"
   env: all
 
-- path: service/s3/oncovault
+- path: infra/service/s3/oncovault
   kind: service
   services: [s3]
   account: "115253169271"
   env: all
 
-- path: service/s3/orcahouse-cache
+- path: infra/service/s3/orcahouse-cache
   kind: service
   services: [s3]
   account: "115253169271"
   env: all
 
-- path: service/s3/orcavault
+- path: infra/service/s3/orcavault
   kind: service
   services: [s3]
   account: "115253169271"
   env: all
 
-- path: service/s3/pulumi-state
+- path: infra/service/s3/pulumi-state
   kind: service
   services: [s3, kms]
   account: "115253169271"
   env: all
 
-- path: service/vpc/endpoint-services/orcabus-db
+- path: infra/service/vpc/endpoint-services/orcabus-db
   kind: service
   services: [vpc, elb]
   account: "115253169271"
   env: all
 
-- path: service/vpc/peer-main-vpc
+- path: infra/service/vpc/peer-main-vpc
   kind: service
   services: [vpc]
   account: "115253169271"
   env: all
 
-- path: service/vpc/transit-gateways
+- path: infra/service/vpc/transit-gateways
   kind: service
   services: [ec2, ram]
   account: "115253169271"
   env: all
 
-- path: service/vpc/warehouse-vpc
+- path: infra/service/vpc/warehouse-vpc
   kind: service
   services: [vpc, ec2]
   account: "115253169271"
@@ -148,21 +149,21 @@
 
 # --- workload ------------------------------------------------------------------------------
 
-- path: workload/orcavault-run/account-wide
+- path: infra/workload/orcavault-run/account-wide
   kind: workload
   workload: orcavault-run
   services: [ecr]
   account: "115253169271"
   env: all
 
-- path: workload/orcavault-run/environments/dev
+- path: infra/workload/orcavault-run/environments/dev
   kind: workload
   workload: orcavault-run
   services: [ecs, states, scheduler, iam, cloudwatch, glue, lakeformation, s3]
   account: "115253169271"
   env: dev
 
-- path: workload/orcavault-run/environments/prod
+- path: infra/workload/orcavault-run/environments/prod
   kind: workload
   workload: orcavault-run
   services: [ecs, states, scheduler, iam, cloudwatch, glue, lakeformation, s3]
@@ -171,13 +172,13 @@
 
 # --- shared --------------------------------------------------------------------------------
 
-- path: shared/notification/environments/dev
+- path: infra/shared/notification/environments/dev
   kind: shared
   services: [events, cloudwatch, sqs, ssm, iam]
   account: "115253169271"
   env: dev
 
-- path: shared/notification/environments/prod
+- path: infra/shared/notification/environments/prod
   kind: shared
   services: [events, cloudwatch, sqs, ssm, iam]
   account: "115253169271"

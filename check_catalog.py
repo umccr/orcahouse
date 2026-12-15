@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Check infra/stacks.yaml against the Terraform roots under infra/.
+"""Check stacks.yaml against the Terraform roots under infra/.
 
 - Every root (a dir whose *.tf declares a `backend "s3"` block) is listed exactly once.
-- Every catalog entry points at an existing root, and `kind` matches its first path segment.
+- Every catalog `path` starts with infra/, points at an existing root, and `kind` matches
+  the path segment after infra/.
 - Each backend `key` equals the entry's `state_key`, or by default
-  115253169271/orcahouse/<path>/terraform.tfstate.
+  115253169271/orcahouse/<path under infra/>/terraform.tfstate.
 
 Stdlib only: the catalog is parsed with a minimal reader for its flat list-of-maps format.
 """
@@ -15,7 +16,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-INFRA = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent
+INFRA = ROOT / "infra"
+PATH_PREFIX = "infra/"
 KINDS = {"service", "workload", "shared"}
 KEY_PREFIX = "115253169271/orcahouse"
 BACKEND_RE = re.compile(r'backend\s+"s3"\s*\{(.*?)\n\s*\}', re.S)
@@ -56,19 +59,27 @@ def tracked_roots() -> dict[str, str | None]:
 
 
 def main() -> int:
-    entries = load_catalog(INFRA / "stacks.yaml")
+    entries = load_catalog(ROOT / "stacks.yaml")
     roots = tracked_roots()
     errors = []
 
     counts = Counter(e.get("path") for e in entries)
     errors += [f"listed {n} times: {p}" for p, n in counts.items() if n > 1]
-    errors += [f"root missing from stacks.yaml: {r}" for r in sorted(roots) if r not in counts]
+    errors += [
+        f"root missing from stacks.yaml: {PATH_PREFIX}{r}"
+        for r in sorted(roots)
+        if f"{PATH_PREFIX}{r}" not in counts
+    ]
 
     for e in entries:
-        p = e.get("path")
-        if not p:
+        full = e.get("path")
+        if not full:
             errors.append(f"entry without path: {e}")
             continue
+        if not full.startswith(PATH_PREFIX):
+            errors.append(f"path must start with {PATH_PREFIX}: {full}")
+            continue
+        p = full.removeprefix(PATH_PREFIX)
         if p not in roots:
             errors.append(f"not a Terraform root: {p}")
             continue

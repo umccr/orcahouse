@@ -22,3 +22,22 @@ repos:
         name: detect secrets
         args: [ '--baseline', '.secrets.baseline' ]
         exclude: ^(.venv/|.local/|.terraform/|terraform.tfstate.d/|dbt_packages/|logs/)|package-lock.yml|pnpm-lock.yaml
+
+  - repo: local
+    hooks:
+      - id: readme-line-cap
+        name: README.md stays a landing page (max 60 lines)
+        language: system
+        files: ^README\.md$
+        pass_filenames: false
+        entry: >-
+          bash -c 'n=$(wc -l < README.md);
+          [ "$n" -le 60 ] || { echo "README.md has $((n)) lines (max 60). Put new content in docs/dev/<topic>.md and index it in docs/README.md."; exit 1; }'
+      - id: architecture-line-cap
+        name: docs/architecture/README.md stays a pointer page (max 30 lines)
+        language: system
+        files: ^docs/architecture/README\.md$
+        pass_filenames: false
+        entry: >-
+          bash -c 'f=docs/architecture/README.md; n=$(wc -l < "$f");
+          [ "$n" -le 30 ] || { echo "$f has $((n)) lines (max 30). Link to orcahouse-doc or orcahouse-project instead of copying their content (docs/decisions/0008)."; exit 1; }'

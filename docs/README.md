@@ -1,39 +1,37 @@
-# OrcaHouse architecture
+# Documentation
 
-The Redshift + data lake warehouse in the UniMelb warehouse account `115253169271`. For the
-system design and user guide, see [orcahouse-doc](https://github.com/umccr/orcahouse-doc).
-For the stack layout, see [infra/](../infra/README.md).
+Each fact lives in one place. Everything else links to it.
 
-## Data flow
+## Where things go
 
-```
- UMCCR prod account                    Warehouse account 115253169271
-┌──────────────────┐   PrivateLink   ┌──────────────────────────────────────────────────────────┐
-│ OrcaBus Aurora   │────────────────▶│ service/dms/orcabus-db                                   │
-│                  │  service/vpc/   │   CDC as Parquet ──▶ service/s3/landing-zone             │
-│                  │  endpoint-      │                                │                         │
-│                  │  services/      │ service/glue-crawler/orcabus-db ▼                        │
-│                  │  orcabus-db     │   Glue DBs orcabus_<db>                                  │
-│                  │                 │                                │                         │
-│                  │                 │ workload/orcavault-run (daily, per env)                  │
-│                  │                 │   1. start the CDC crawlers, wait                        │
-│                  │                 │   2. dbt build on ECS Fargate ──▶ service/redshift       │
-│                  │                 │      (umccr/orcavault)            orcavault DB           │
-│                  │                 │   3. UNLOAD mart ──▶ service/s3/orcavault                │
-│                  │                 │        parquet/ ─▶ service/glue-crawler/orcavault-db     │
-│                  │                 │                     Glue DB orcavault_<env>_mart         │
-│                  │                 │        csv/     ─▶ OrcaGlue spreadsheet-mart-tables     │
-│                  │                 │   4. OrcaVaultRunFinished event                          │
-│                  │  LF resource    │                                                          │
-│ service/lake-    │◀────links───────│ service/lakeformation/environments/warehouse (RAM grants)│
-│ formation/envs/  │                 │                                                          │
-│ umccr-prod       │                 │ shared/notification: failures ──▶ Slack (Amazon Q)       │
-└──────────────────┘                 └──────────────────────────────────────────────────────────┘
-```
+| Content                                   | Home                                    | Rule                                                   |
+|-------------------------------------------|-----------------------------------------|--------------------------------------------------------|
+| Setup, tooling, how-to recipes, notes     | [dev/](dev/README.md)                   | One topic per file. Add a line to the Index below.     |
+| What this repo is, links to system docs   | [architecture/](architecture/README.md) | Pointer page. System design lives in orcahouse-doc.    |
+| Repo structure: kinds, catalog, state keys | [architecture/structure.md](architecture/structure.md) | Living. Update with the stacks.                 |
+| One stack: usage, deploy, operations      | `infra/<kind>/<stack>/README.md`        | Living, next to the code.                              |
+| Why a decision was made                   | [decisions/](decisions/README.md)       | High bar, numbered, immutable. Supersede, never edit.  |
+| Current behaviour (requirements)          | `openspec/specs/`                       | Living. Updated only by archiving a change.            |
+| In-flight change: proposal, design, tasks | `openspec/changes/<name>/`              | Archived to `openspec/changes/archive/` when done.     |
+| Agent rules                               | `AGENTS.md`                             | Brief. Link here instead of duplicating. `CLAUDE.md` and `.kiro/steering/` are pointers only. |
+| `README.md`                               | repo root                               | About one screen: links and Quickstart. Capped at 60 lines. |
 
-- Non-RDBMS sources (spreadsheets, CSV → TSA) are loaded by
-  [OrcaGlue](https://github.com/umccr/orcaglue), which keeps its Pulumi state in
-  `service/s3/pulumi-state`.
-- Redshift is reached through the bastion, `service/ec2/warehouse-mgmt`.
-- Each step has its own README with the details, e.g.
-  [workload/orcavault-run](../infra/workload/orcavault-run/README.md).
+## Promotion rule
+
+Archiving an OpenSpec change merges its behaviour deltas into `openspec/specs/`. In the same
+change, also:
+
+- Update the design docs in `docs/` (`docs/architecture/structure.md` for stack layout) if the structure changed.
+- Record each real decision as an ADR in `docs/decisions/`.
+
+The archived change folder is history and is no longer maintained.
+
+## Index
+
+- [architecture/README.md](architecture/README.md): infrastructure view: what this repo is, links to the system docs
+- [architecture/structure.md](architecture/structure.md): repo structure: stack kinds, where a new stack goes, catalog, state keys
+- [dev/README.md](dev/README.md): setup: toolchain, AWS session, Makefile targets
+- [dev/move-a-stack.md](dev/move-a-stack.md): move or rename a stack root, with its state
+- [dev/terraform-modules.md](dev/terraform-modules.md): writing Terraform modules: bounded within a stack, patterns, conventions
+- [dev/spec-driven.md](dev/spec-driven.md): spec-driven changes with OpenSpec, and the coding agents (Kiro, Claude Code)
+- [decisions/](decisions/README.md): decision log
