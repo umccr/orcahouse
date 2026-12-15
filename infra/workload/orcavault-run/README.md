@@ -56,10 +56,8 @@ Run the `terraform` commands in the environment's directory.
 
 ## Limits
 
-- **Query time limit.** Each workgroup stops any query that runs longer than 900 seconds
-  (`max_query_execution_time`).
-- **Monthly compute limit.** Each workgroup is deactivated once it uses 120 RPU-hours in a
-  month. Every run, and everything else on the workgroup, counts towards it.
+- **Workgroup limits.** The workgroup's query time and monthly compute limits apply to every
+  run, see [infra/service/redshift](../../service/redshift/README.md#limits).
 - **Image archiving.** An image that no environment has pulled for 90 days is archived, and
   deleted a year later, see `account-wide/main.tf`.
 - **Overlapping runs.** A run started while a dbt task (even one from `debug_command`) or an

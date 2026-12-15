@@ -1,6 +1,10 @@
-# Data Warehouse account-wide resources for EC2 provisioning
+# EC2 account-wide resources
 
-The account-wide prerequisite resources that are needed for EC2 provisioning.
+The account-wide prerequisites for EC2 in the warehouse account: the SSM instance profile, the
+EC2 Instance Connect Endpoint, and the security group rule that allows SSH within
+`UomPrimaryVpcEndpoints`. Used by [warehouse-mgmt](../warehouse-mgmt/README.md).
+
+## Deploy
 
 ```
 export AWS_PROFILE=unimelb-warehouse-prod-admin

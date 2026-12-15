@@ -1,6 +1,16 @@
-# DMS CDC Service for orcabus-db
+# DMS CDC for orcabus-db
 
-This stack provisions CDC (Change Data Capture) infrastructure by leveraging AWS managed solution – AWS DMS service.
+Change data capture from the OrcaBus Aurora PostgreSQL databases to the landing zone bucket, as
+Parquet, with AWS DMS: one replication task per database, on one replication instance. The source
+is reached over PrivateLink ([decision 0004](../../../../docs/decisions/0004-privatelink-to-orcabus-db.md)).
+Background and solution references:
+[orcahouse-project#88](https://github.com/umccr/orcahouse-project/issues/88).
+
+```
+Aurora PostgreSQL → DMS CDC → S3 landing zone (Parquet)
+```
+
+## Deploy
 
 ```
 export AWS_PROFILE=unimelb-warehouse-prod-admin
@@ -10,38 +20,7 @@ terraform plan
 terraform apply
 ```
 
-## Architecture
+## Operating
 
-See [epic ticket](https://github.com/umccr/orcahouse/issues/105) for the solution architecture references.
-
-tl;dr
-
-```
-Aurora PostgreSQL → DMS CDC → S3 datalake (parquet)
-```
-
-## Changing an endpoint setting
-
-DMS can't modify an endpoint while its tasks are running, so stop them before
-`terraform apply`, and resume them afterwards:
-
-```
-tasks=($(aws dms describe-replication-tasks --query "ReplicationTasks[?starts_with(ReplicationTaskIdentifier, 'orcabus-db-task-')].ReplicationTaskArn" --output text))
-
-for task in "${tasks[@]}"; do
-  aws dms stop-replication-task --replication-task-arn "$task"
-  aws dms wait replication-task-stopped --filters Name=replication-task-arn,Values="$task"
-done
-
-terraform apply
-
-for task in "${tasks[@]}"; do
-  read endpoint instance <<< "$(aws dms describe-replication-tasks --filters Name=replication-task-arn,Values="$task" --query 'ReplicationTasks[0].[TargetEndpointArn,ReplicationInstanceArn]' --output text)"
-
-  # We also need to wait for the connection test to be re-run, otherwise the restart will fail.
-  aws dms test-connection --replication-instance-arn "$instance" --endpoint-arn "$endpoint"
-  aws dms wait test-connection-succeeds --filters Name=endpoint-arn,Values="$endpoint" Name=replication-instance-arn,Values="$instance"
-
-  aws dms start-replication-task --replication-task-arn "$task" --start-replication-task-type resume-processing
-done
-```
+- **Change an endpoint setting**: the tasks must be stopped first, see
+  [docs/ops/dms-orcabus-db-change-endpoint.md](../../../../docs/ops/dms-orcabus-db-change-endpoint.md).

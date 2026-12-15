@@ -4,6 +4,8 @@ This stack provisions infrastructure resources, a S3 bucket and KMS key for Pulu
 
 Pulumi, an iterative (and imperative programming) IaC toolchain is chosen to provision [OrcaGlue](https://github.com/umccr/orcaglue) ETL job pipelines in a modern micro-app dev stack deployment fashion.
 
+## Deploy
+
 ```
 export AWS_PROFILE=unimelb-warehouse-prod-admin
 

@@ -1,8 +1,10 @@
 # OncoVault Warehouse Bucket
 
-Thy shall be referred to as `oncovault warehouse` bucket.
-
 This stack provisions the S3 bucket for OncoVault iceberg tables purpose.
+
+Short name: the `oncovault warehouse` bucket.
+
+## Deploy
 
 ```
 export AWS_PROFILE=unimelb-warehouse-prod-admin

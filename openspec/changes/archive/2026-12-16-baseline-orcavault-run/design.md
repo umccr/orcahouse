@@ -95,7 +95,7 @@ check a run → stop the hand unload) is done: prod's daily runs report `unloadO
 
 - [Execution listing is eventually consistent] Two runs started within about a second could
   both run → accepted; the schedule starts one a day.
-- [Monthly compute limit] Each workgroup is deactivated after 120 RPU-hours a month, and every
+- [Monthly compute limit] Each workgroup is deactivated after 240 RPU-hours a month, and every
   run counts → listed under Limits in the stack README.
 - [Query time limit] Queries over 900 seconds are stopped by the workgroup → listed under Limits.
 - [Stale diagram] The diagram does not show the CDC crawl or the unload → noted in the README.

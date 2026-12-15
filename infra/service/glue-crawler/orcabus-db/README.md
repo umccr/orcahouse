@@ -1,7 +1,10 @@
-# Glue Clawer for orcabus-db datalake
+# Glue crawlers for orcabus-db
 
-This stack provisions a Glue Clawer for the orcabus-db datalake created by the
-[DMS CDC stack](../../dms/orcabus-db).
+One Glue crawler per OrcaBus database, `orcabus-db-crawler-<database>`, which crawls the CDC
+that the [DMS CDC stack](../../dms/orcabus-db/README.md) writes to the landing zone into the Glue
+database `orcabus_<database>`.
+
+## Deploy
 
 ```
 export AWS_PROFILE=unimelb-warehouse-prod-admin
@@ -11,12 +14,13 @@ terraform plan
 terraform apply
 ```
 
-## When the crawlers run
+## Operating
 
-The crawlers have no schedule. Each OrcaVault run starts them before it builds,
-in both dev and prod, see
-[infra/workload/orcavault-run](../../../workload/orcavault-run/README.md). To crawl
-now, start a crawler from the console, or the OrcaVault run with
-`{"steps": ["crawl"]}`.
+- **The crawlers have no schedule.** Each OrcaVault run starts them before it builds, in both
+  dev and prod, see [infra/workload/orcavault-run](../../../workload/orcavault-run/README.md).
+- **Crawl now** by starting a crawler from the console, or the OrcaVault run with
+  `{"steps": ["crawl"]}`.
 
-Each crawl only crawls new folders, which adds the day's new partitions quickly.
+## Limits
+
+- Each crawl only crawls new folders, which adds the day's new partitions quickly.

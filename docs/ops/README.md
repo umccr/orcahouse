@@ -8,6 +8,16 @@ One file per procedure, named `<prefix>-<task>.md`. The prefix is the stack id (
 spans stacks. Each runbook's first line links to its stack, and the stack README's Operating
 section links back.
 
+## dms-orcabus-db
+
+- [dms-orcabus-db-change-endpoint.md](dms-orcabus-db-change-endpoint.md): stop the tasks, apply
+  an endpoint change, test the connections and resume
+
+## ec2-warehouse-mgmt
+
+- [ec2-warehouse-mgmt-connect.md](ec2-warehouse-mgmt-connect.md): reach Redshift and the other
+  warehouse databases through the management host
+
 ## notification
 
 - [notification-cross-account-topic-policy.md](notification-cross-account-topic-policy.md):
