@@ -10,8 +10,10 @@ context: |
   umccr/orcaglue. Read AGENTS.md before writing artifacts.
   Never include secret values, real patient, sample, subject or library identifiers, or query
   results in artifacts; use synthetic examples.
-  Long-lived context lives outside OpenSpec: docs/architecture/ (how it is built),
-  docs/architecture/structure.md (stack layout) and docs/decisions/ (why). Link to them instead of repeating them.
+  Long-lived context lives outside OpenSpec: each stack's README.md (how it is built and
+  deployed), docs/architecture/structure.md (stack layout) and docs/decisions/ (why). System
+  design lives in orcahouse-doc and orcahouse-project (decision 0008). Link to them instead of
+  repeating them.
 
 rules:
   proposal:

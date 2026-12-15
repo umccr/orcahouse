@@ -33,7 +33,7 @@ How we work with it: [docs/dev/spec-driven.md](../dev/spec-driven.md).
 
 - Both agents get the same OpenSpec skills and read the same specs.
 - `openspec/specs/` starts empty. Existing stacks get a baseline change when their behaviour
-  is next changed.
+  is next changed, or earlier when other stacks, repos or accounts depend on their contract.
 - Specs are plain Markdown in Git, so a later move to another framework changes the workflow
   wrapper, not the content.
 
