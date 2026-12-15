@@ -1,9 +1,12 @@
-# Manual step: cross-account Slack topic policy
+Stack: [infra/shared/notification](../../infra/shared/notification/README.md)
+
+# Cross-account Slack topic policy
 
 The Slack SNS topics (`AwsChatBotTopic-alerts`) live in other AWS accounts, so the
-publisher roles created by this stack cannot be granted access from here. After the
-stack is applied, the **topic owners** must add one statement per role to each
-topic's access policy (same pattern as was done for OrcaGlue).
+publisher roles created by the notification stack cannot be granted access from there. After
+an environment is first applied, the **topic owners** must add one statement per role to each
+topic's access policy (same pattern as was done for OrcaGlue). Until they do, alerts wait in
+the dead-letter queue.
 
 ## Topics
 
@@ -37,18 +40,6 @@ Prod topic (account `472057503814`):
   "Resource": "arn:aws:sns:ap-southeast-2:472057503814:AwsChatBotTopic-alerts"
 }
 ```
-
-## Statements to remove after the OrcaGlue cutover
-
-Once the OrcaGlue rules and notify roles are deleted from the OrcaGlue `shared-infra`
-Pulumi stack, ask the topic owners to remove the statements that allowed them. A statement
-whose role was deleted no longer grants anything, and its principal shows as an unreadable
-role ID.
-
-| Env  | Sid                                   | Principal                                                                     |
-| ---- | ------------------------------------- | ----------------------------------------------------------------------------- |
-| dev  | `AllowOrcaGlueDevGlueFailureNotify`   | `arn:aws:iam::115253169271:role/orcaglue-shared-infra-glue-notify-role-dev`   |
-| prod | `AllowOrcaGlueProdGlueFailureNotify`  | `arn:aws:iam::115253169271:role/orcaglue-shared-infra-glue-notify-role-prod`  |
 
 ## Encryption note
 
