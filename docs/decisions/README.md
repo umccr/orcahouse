@@ -50,3 +50,4 @@ Status values: Proposed, Accepted, Superseded by NNNN.
 | 0005 | [Keep the legacy PostgreSQL warehouse on a branch](0005-legacy-warehouse-on-branch.md) | Proposed |
 | 0006 | [Group infra/ by stack kind, with a catalog](0006-infra-by-stack-kind.md) | Proposed |
 | 0007 | [Terraform: specific over generic, modules bounded within a stack](0007-terraform-modules-bounded-within-a-stack.md) | Proposed |
+| 0008 | [System of implementation: link to the intent docs, never copy them](0008-implementation-repo-links-to-intent-docs.md) | Proposed |

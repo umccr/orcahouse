@@ -1,26 +1,33 @@
-# OrcaHouse
+# OrcaHouse Infrastructure
 
 <!-- Landing page only, capped at 60 lines by a pre-commit hook. Do not add content here: put a
      new how-to or note in its own docs/dev/<topic>.md and add one line to the Index in docs/README.md. -->
 
 [![Pull Request Build Status](https://github.com/umccr/orcahouse/workflows/Pull%20Request%20Build/badge.svg)](https://github.com/umccr/orcahouse/actions/workflows/prbuild.yml)
 
-Enterprise Data Warehouse Project
+The infrastructure as code (Terraform) of the OrcaHouse warehouse: a **system of implementation**.
+What we build and why, the **system of intent**, lives in
+[orcahouse-doc](https://github.com/umccr/orcahouse-doc) (public) and
+[orcahouse-project](https://github.com/umccr/orcahouse-project) (internal docs and issues).
 
-For user guide and project documentation, please refer to https://github.com/umccr/orcahouse-doc
+## Quickstart
 
-For the Centre user stories tracking, please refer to https://github.com/umccr/orcahouse-project
+Most of us develop with an agent (Claude Code or Kiro), spec first.
 
-This repo holds the Redshift + data lake warehouse. The legacy PostgreSQL warehouse (`orcahouse-db`, dbt-postgres, mart GraphQL API) is maintained on the [`legacy-postgresql-warehouse`](https://github.com/umccr/orcahouse/tree/legacy-postgresql-warehouse) branch.
+1. **Set up** (you run this; it is interactive):
 
-## System Requirement
+   ```
+   make install && make check
+   aws sso login --sso-session unimelb   # any AWS login method
+   ```
 
-This is the monorepo for the _long-serving_ infrastructure of OrcaHouse. One OrcaHouse is one
-unit of warehouse in one AWS account. Its stacks live under [infra](infra), grouped by kind
-(`service`, `workload`, `shared`), and they mirror what you see in the AWS Console.
+   Tools and Makefile targets: [docs/dev/README.md](docs/dev/README.md).
 
-- How the repo is structured, and how to add a stack: [docs/architecture/structure.md](docs/architecture/structure.md)
-- The end-to-end data flow: [docs/architecture](docs/architecture/README.md)
+2. **Find your stack.** Each one is an independent root listed in [stacks.yaml](stacks.yaml);
+   layout in [docs/architecture/structure.md](docs/architecture/structure.md).
+   `cd` into it, then `terraform init && terraform plan`. Deploying needs an admin session.
+
+3. **Make a change** with your agent, spec first: [docs/dev/spec-driven.md](docs/dev/spec-driven.md).
 
 ## Documentation
 

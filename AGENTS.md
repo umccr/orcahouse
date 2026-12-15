@@ -75,6 +75,14 @@ Setup and commands: [docs/dev/README.md](docs/dev/README.md).
 
 ## Docs and specs
 
+- This repo is a system of implementation: it documents only the infrastructure. The system of
+  intent is [orcahouse-doc](https://github.com/umccr/orcahouse-doc) (public) and
+  [orcahouse-project](https://github.com/umccr/orcahouse-project) (internal). Link to them; never
+  copy, summarise or mirror their content here, even when a task says "read the doc repo and
+  then do X". Keep only the infra-specific facts that result
+  ([decision 0008](docs/decisions/0008-implementation-repo-links-to-intent-docs.md)).
+- `docs/architecture/README.md` is a pointer page, capped at 30 lines by a pre-commit hook.
+  Do not add system design, data flow or domain vocabulary to it.
 - Do not grow `README.md`. It is the landing page, capped at 60 lines by a pre-commit hook.
   Put a new how-to or note in its own file, `docs/dev/<topic>.md`, and add one line for it to
   the Index in [docs/README.md](docs/README.md). Per-stack detail belongs in that stack's

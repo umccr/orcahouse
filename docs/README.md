@@ -7,7 +7,7 @@ Each fact lives in one place. Everything else links to it.
 | Content                                   | Home                                    | Rule                                                   |
 |-------------------------------------------|-----------------------------------------|--------------------------------------------------------|
 | Setup, tooling, how-to recipes, notes     | [dev/](dev/README.md)                   | One topic per file. Add a line to the Index below.     |
-| How the warehouse is built now            | [architecture/](architecture/README.md) | Living. Update when design changes.                    |
+| What this repo is, links to system docs   | [architecture/](architecture/README.md) | Pointer page. System design lives in orcahouse-doc.    |
 | Repo structure: kinds, catalog, state keys | [architecture/structure.md](architecture/structure.md) | Living. Update with the stacks.                 |
 | One stack: usage, deploy, operations      | `infra/<kind>/<stack>/README.md`        | Living, next to the code.                              |
 | Why a decision was made                   | [decisions/](decisions/README.md)       | High bar, numbered, immutable. Supersede, never edit.  |
@@ -28,7 +28,7 @@ The archived change folder is history and is no longer maintained.
 
 ## Index
 
-- [architecture/README.md](architecture/README.md): overview: scope and boundaries, data flow, platform, layering
+- [architecture/README.md](architecture/README.md): infrastructure view: what this repo is, links to the system docs
 - [architecture/structure.md](architecture/structure.md): repo structure: stack kinds, where a new stack goes, catalog, state keys
 - [dev/README.md](dev/README.md): setup: toolchain, AWS session, Makefile targets
 - [dev/move-a-stack.md](dev/move-a-stack.md): move or rename a stack root, with its state
