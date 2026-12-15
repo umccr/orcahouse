@@ -1,5 +1,8 @@
 install:
 	@pre-commit install
+
+# Bump the hook revs in .pre-commit-config.yaml. Run on purpose, in its own chore PR.
+update-hooks:
 	@pre-commit autoupdate
 
 check: install

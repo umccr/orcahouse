@@ -36,8 +36,9 @@ convention, and the stack's own README for how to deploy it.
 
 | Target              | Does                                                              |
 |---------------------|-------------------------------------------------------------------|
-| `make install`      | Install pre-commit hooks (and autoupdate)                         |
+| `make install`      | Install pre-commit hooks                                          |
 | `make check`        | Run pre-commit on all files                                       |
+| `make update-hooks` | Bump hook revs (`pre-commit autoupdate`); run on purpose, in its own PR |
 | `make scan`         | trufflehog verified-secret scan since `main`                      |
 | `make deep`         | `scan` plus ggshield                                              |
 | `make baseline`     | Regenerate the detect-secrets baseline                            |
