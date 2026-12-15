@@ -3,7 +3,8 @@
 Lake Formation in the warehouse account: its admins and data lake locations, the grants on the
 Glue databases (CDC, mart and run results) to warehouse roles, and the cross-account sharing of
 the mart to consumer accounts through AWS RAM. Each consumer account gets resource links to the
-shared databases, and grants to its own roles.
+shared databases, and grants to its own roles. Who gets what is specified in
+[openspec/specs/lakeformation](../../../openspec/specs/lakeformation/spec.md).
 
 ## Roots
 
