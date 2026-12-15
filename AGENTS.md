@@ -42,6 +42,10 @@ Setup and commands: [docs/dev/README.md](docs/dev/README.md).
   root; `cd` into a stack to run `terraform`.
 - Put a stack under the right kind (`service/`, `workload/`, `shared/`); the rules are in
   [docs/architecture/structure.md](docs/architecture/structure.md) ([decision 0006](docs/decisions/0006-infra-by-stack-kind.md)).
+- Be specific, not generic: prefer warehouse-specific code and pinned registry modules over new
+  generic modules. Modules stay inside their stack (`modules/`). Never share a module across stacks
+  ([decision 0007](docs/decisions/0007-terraform-modules-bounded-within-a-stack.md),
+  [guide](docs/dev/terraform-modules.md)).
 - One directory per environment (`environments/<env>`), never a Terraform workspace
   ([decision 0003](docs/decisions/0003-environment-directories-no-workspaces.md)).
 - Backend `key` follows `115253169271/orcahouse/<path under infra/>/terraform.tfstate`.

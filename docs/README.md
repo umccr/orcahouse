@@ -32,5 +32,6 @@ The archived change folder is history and is no longer maintained.
 - [architecture/structure.md](architecture/structure.md): repo structure: stack kinds, where a new stack goes, catalog, state keys
 - [dev/README.md](dev/README.md): setup: toolchain, AWS session, Makefile targets
 - [dev/move-a-stack.md](dev/move-a-stack.md): move or rename a stack root, with its state
+- [dev/terraform-modules.md](dev/terraform-modules.md): writing Terraform modules: bounded within a stack, patterns, conventions
 - [dev/spec-driven.md](dev/spec-driven.md): spec-driven changes with OpenSpec, and the coding agents (Kiro, Claude Code)
 - [decisions/](decisions/README.md): decision log

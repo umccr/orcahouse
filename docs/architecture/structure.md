@@ -81,6 +81,9 @@ Search the existing stacks and modules before creating a new one.
   ([decision 0003](../decisions/0003-environment-directories-no-workspaces.md)).
 - Keep relative paths (module `source`, `file()`) inside the stack, so that the stack can move
   as a whole.
+- Modules stay inside their stack, and are never shared across stacks. See
+  [Writing Terraform modules](../dev/terraform-modules.md) and
+  [decision 0007](../decisions/0007-terraform-modules-bounded-within-a-stack.md).
 - Every stack has a `README.md`: what it provisions, how to deploy it, and any operational notes.
 - Terraform version, provider pin, backend settings and default tags are the same everywhere.
   See the Terraform rules in [AGENTS.md](../../AGENTS.md#terraform-rules).

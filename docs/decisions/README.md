@@ -49,3 +49,4 @@ Status values: Proposed, Accepted, Superseded by NNNN.
 | 0004 | [PrivateLink to the OrcaBus DB, not VPC peering or transit gateway](0004-privatelink-to-orcabus-db.md) | Proposed |
 | 0005 | [Keep the legacy PostgreSQL warehouse on a branch](0005-legacy-warehouse-on-branch.md) | Proposed |
 | 0006 | [Group infra/ by stack kind, with a catalog](0006-infra-by-stack-kind.md) | Proposed |
+| 0007 | [Terraform: specific over generic, modules bounded within a stack](0007-terraform-modules-bounded-within-a-stack.md) | Proposed |
