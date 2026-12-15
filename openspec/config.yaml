@@ -11,7 +11,7 @@ context: |
   Never include secret values, real patient, sample, subject or library identifiers, or query
   results in artifacts; use synthetic examples.
   Long-lived context lives outside OpenSpec: docs/architecture/ (how it is built),
-  infra/README.md (stack layout) and docs/decisions/ (why). Link to them instead of repeating them.
+  docs/architecture/structure.md (stack layout) and docs/decisions/ (why). Link to them instead of repeating them.
 
 rules:
   proposal:
@@ -21,8 +21,8 @@ rules:
     - Describe observable behaviour (resources and their contract, schedules, events, run outcomes, access), not HCL internals.
     - Use synthetic values in scenarios, never real IDs or secret names beyond documented paths.
   design:
-    - Name the affected roots (paths under infra/), environments and accounts, and whether infra/stacks.yaml changes.
-    - State whether state moves, and whether any resource is replaced or destroyed. Follow infra/README.md for state moves.
+    - Name the affected roots (paths under infra/), environments and accounts, and whether stacks.yaml changes.
+    - State whether state moves, and whether any resource is replaced or destroyed. Follow docs/dev/move-a-stack.md for state moves.
     - Call out downstream impact on consumers (orcavault, OrcaGlue, Lake Formation consumers, the OrcaVaultRunFinished event).
   tasks:
     - Include `terraform fmt -check`, `terraform validate` and `terraform plan` for each affected root, and `make check`.
@@ -33,5 +33,5 @@ rules:
 operations:
   archive:
     guidance:
-      - Promote structural outcomes to docs/architecture/ or infra/README.md and real decisions to docs/decisions/ in the same branch.
+      - Promote structural outcomes to docs/architecture/ (stack layout in structure.md) and real decisions to docs/decisions/ in the same branch.
       - After archiving, fix relative links in the archived proposal.md and design.md; the folder moves one level deeper.

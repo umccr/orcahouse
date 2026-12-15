@@ -24,8 +24,8 @@ We use OpenSpec, initialised for both agents (`openspec init --tools kiro,claude
 - Agent rules live in `AGENTS.md`, which Kiro loads natively and `CLAUDE.md` imports.
   `.kiro/steering/` holds pointers only; the old steering content moved to `AGENTS.md` and
   `docs/architecture/`.
-- Long-lived context stays outside OpenSpec, in team-owned `docs/` and `infra/README.md`:
-  architecture in `docs/architecture/`, decisions in `docs/decisions/`.
+- Long-lived context stays outside OpenSpec, in team-owned `docs/`:
+  architecture and repo structure in `docs/architecture/`, decisions in `docs/decisions/`.
 
 How we work with it: [docs/dev/spec-driven.md](../dev/spec-driven.md).
 

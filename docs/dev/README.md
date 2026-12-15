@@ -29,7 +29,7 @@ UMCCR prod account too, and their READMEs say so.
 ## Working on a stack
 
 Each Terraform root is independent: `cd` into it and run `terraform` there. Read
-[infra/README.md](../../infra/README.md) for the kinds, the catalog and the state key
+[architecture/structure.md](../architecture/structure.md) for the kinds, the catalog and the state key
 convention, and the stack's own README for how to deploy it.
 
 ## Makefile targets
@@ -42,7 +42,7 @@ convention, and the stack's own README for how to deploy it.
 | `make scan`         | trufflehog verified-secret scan since `main`                      |
 | `make deep`         | `scan` plus ggshield                                              |
 | `make baseline`     | Regenerate the detect-secrets baseline                            |
-| `make test-catalog` | Check that `infra/stacks.yaml` lists every root once with a valid backend key |
+| `make test-catalog` | Check that `stacks.yaml` lists every root once with a valid backend key |
 | `make test-runner`  | ruff + pytest for the OrcaVault runner (uv)                       |
 | `make test-iac`     | CI only: `fmt`/`validate`/`test` for `warehouse-mgmt` and `orcavault-run` |
 

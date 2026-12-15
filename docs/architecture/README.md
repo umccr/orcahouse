@@ -15,7 +15,7 @@ Issues: https://github.com/umccr/orcahouse-project/issues
 
 - OrcaHouse owns the warehouse account's long-lived infrastructure: CDC ingest, the lake
   buckets, Glue catalogs, Redshift, Lake Formation sharing, the bastion, alerting, and the daily
-  OrcaVault run. The stack layout is in [infra/README.md](../../infra/README.md).
+  OrcaVault run. The stack layout is in [structure.md](structure.md).
 - It does not own the data models or the TSA loads. It runs them and provides their infrastructure.
 
 | Direction  | Repo / system | Interface |

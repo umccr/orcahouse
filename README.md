@@ -15,30 +15,12 @@ This repo holds the Redshift + data lake warehouse. The legacy PostgreSQL wareho
 
 ## System Requirement
 
-This is the monorepo for _long-serving_ infrastructure components of "the OrcaHouse" – the system.
+This is the monorepo for the _long-serving_ infrastructure of OrcaHouse. One OrcaHouse is one
+unit of warehouse in one AWS account. Its stacks live under [infra](infra), grouped by kind
+(`service`, `workload`, `shared`), and they mirror what you see in the AWS Console.
 
-Think of the OrcaHouse as "one single unit of warehouse" to deploy to an AWS account. The warehouse system components are then
-breaking down into manageable units. Each unit represents as a directory structure underneath of [infra](infra) folder.
-
-The [infra](infra) components are grouped by stack kind, see [infra/README.md](infra/README.md):
-
-- [service](infra/service): one stack per "AWS service", owning long-lived infrastructure or data.
-  _a.k.a. (AWS) Service-oriented Architecture (SOA)_
-- [workload](infra/workload): purpose-built data flows that span many services, e.g. the daily OrcaVault run.
-- [shared](infra/shared): cross-cutting capabilities that other stacks use, e.g. notification.
-
-For example, If I am login the Warehouse account and looking into the Redshift service, I would expect any Redshift
-resources being deployed showing up in Console UI would also be reflected in the [redshift](infra/service/redshift) component.
-
-Similarly, If I am browsing at LakeFormation via Console UI, I would inspect the corresponding [lakeformation](infra/service/lakeformation) component terraform code.
-
-The end-to-end data flow is in [docs/architecture](docs/architecture/README.md).
-
-This enables parity between the Console UI and the Terraform code for one single unit deployment of the OrcaHouse.
-
-Hence, one single unit deployment of the OrcaHouse deployment requires one AWS account. 
-
-This is the system requirement for the warehouse.
+- How the repo is structured, and how to add a stack: [docs/architecture/structure.md](docs/architecture/structure.md)
+- The end-to-end data flow: [docs/architecture](docs/architecture/README.md)
 
 ## Documentation
 

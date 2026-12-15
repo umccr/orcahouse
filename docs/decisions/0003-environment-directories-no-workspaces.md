@@ -23,7 +23,7 @@ one root per environment with its own backend key. We do not use Terraform works
 ## Consequences
 
 - Each environment's state, backend key and variables are visible in the tree, and
-  `infra/stacks.yaml` can catalog each root with its `env`.
+  `stacks.yaml` can catalog each root with its `env`.
 - `cd` into a directory, not a `terraform workspace select`, chooses the environment, so it is
   harder to apply to the wrong one.
 - Some wiring is repeated per environment directory.

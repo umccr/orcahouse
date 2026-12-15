@@ -85,11 +85,11 @@ the change is archived, so long-lived context lives outside OpenSpec:
 | Question | Home |
 |---|---|
 | What must it do? | `openspec/specs/` (living, updated only by archiving a change) |
-| How is it built now? | `docs/architecture/`, `infra/README.md`, the stack README (living, updated in the same change) |
+| How is it built now? | `docs/architecture/` (incl. `structure.md`), the stack README (living, updated in the same change) |
 | Why this way? | `docs/decisions/` (one record per real decision) |
 | What did one change do? | `openspec/changes/archive/` (history, not maintained) |
 
-When archiving, promote structural outcomes to `docs/architecture/` or `infra/README.md` and
+When archiving, promote structural outcomes to `docs/architecture/` (stack layout in `structure.md`) and
 decisions to `docs/decisions/`. See [docs/README.md](../README.md).
 
 ## Existing stacks: baseline changes

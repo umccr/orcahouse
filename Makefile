@@ -17,9 +17,9 @@ deep: scan
 baseline:
 	@detect-secrets scan --exclude-files '^(.venv/|.local/|.terraform/|terraform.tfstate.d/|dbt_packages/|logs/)|package-lock.yml' > .secrets.baseline
 
-# Every Terraform root is listed once in infra/stacks.yaml, with a backend key that follows the convention.
+# Every Terraform root is listed once in stacks.yaml, with a backend key that follows the convention.
 test-catalog:
-	@python3 infra/check_catalog.py
+	@python3 check_catalog.py
 
 # The OrcaVault runner using uv, see infra/workload/orcavault-run/README.md.
 test-runner:

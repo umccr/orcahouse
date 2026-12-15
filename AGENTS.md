@@ -3,7 +3,7 @@
 OrcaHouse holds the Terraform infrastructure of the UMCCR Redshift + data lake warehouse, in the
 UniMelb warehouse account `115253169271`, region `ap-southeast-2`.
 Architecture: [docs/architecture/README.md](docs/architecture/README.md).
-Stack layout: [infra/README.md](infra/README.md). Docs index: [docs/README.md](docs/README.md).
+Repo structure and stack layout: [docs/architecture/structure.md](docs/architecture/structure.md). Docs index: [docs/README.md](docs/README.md).
 
 This file is the single source of agent rules for all agents. Kiro loads it natively,
 `CLAUDE.md` imports it, and `.kiro/steering/` holds pointers only. Use plain links here,
@@ -14,7 +14,7 @@ not `@` imports.
 - Read the OpenSpec change under `openspec/changes/<name>/` for the work in progress, if
   there is one, and the current behaviour in `openspec/specs/`.
 - Check `docs/` for architecture and decisions (`docs/decisions/`).
-- Read the stack's own `README.md` and its entry in [infra/stacks.yaml](infra/stacks.yaml)
+- Read the stack's own `README.md` and its entry in [stacks.yaml](stacks.yaml)
   before changing it. Search existing stacks and modules before creating new ones.
 
 ## Standards
@@ -41,12 +41,12 @@ Setup and commands: [docs/dev/README.md](docs/dev/README.md).
 - Each directory with a `backend "s3"` block is an independent root. There is no umbrella
   root; `cd` into a stack to run `terraform`.
 - Put a stack under the right kind (`service/`, `workload/`, `shared/`); the rules are in
-  [infra/README.md](infra/README.md) ([decision 0006](docs/decisions/0006-infra-by-stack-kind.md)).
+  [docs/architecture/structure.md](docs/architecture/structure.md) ([decision 0006](docs/decisions/0006-infra-by-stack-kind.md)).
 - One directory per environment (`environments/<env>`), never a Terraform workspace
   ([decision 0003](docs/decisions/0003-environment-directories-no-workspaces.md)).
 - Backend `key` follows `115253169271/orcahouse/<path under infra/>/terraform.tfstate`.
-  When you add, move or remove a root, update `infra/stacks.yaml` and run `make test-catalog`.
-  Moving a root means moving its state: follow the steps in [infra/README.md](infra/README.md).
+  When you add, move or remove a root, update `stacks.yaml` and run `make test-catalog`.
+  Moving a root means moving its state: follow [docs/dev/move-a-stack.md](docs/dev/move-a-stack.md).
 - Use `required_version >= 1.15.0`, AWS provider 6.x, `use_lockfile = true` and
   `encrypt = true`, and the standard default tags (`umccr-org:Product=OrcaHouse`,
   `umccr-org:Creator=Terraform`, `umccr-org:Service=OrcaHouse`,
