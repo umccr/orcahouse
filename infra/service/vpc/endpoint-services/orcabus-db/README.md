@@ -6,6 +6,8 @@ connection that DMS uses, over AWS PrivateLink
 ([decision 0004](../../../../../docs/decisions/0004-privatelink-to-orcabus-db.md); pattern:
 [RDS across accounts with PrivateLink](https://aws.amazon.com/blogs/database/access-amazon-rds-across-aws-accounts-using-aws-privatelink-network-load-balancer-and-amazon-rds-proxy/)).
 
+Part of [openspec/specs/cdc-ingest](../../../../../openspec/specs/cdc-ingest/spec.md).
+
 ## Deploy
 
 It needs an SSO session for both accounts. The state is in the warehouse account.

@@ -26,6 +26,11 @@ terraform plan
 terraform apply
 ```
 
+## Operating
+
+- **Add an OrcaBus database** (five stacks, this is step 3):
+  [docs/ops/cdc-ingest-add-source.md](../../../docs/ops/cdc-ingest-add-source.md).
+
 ## Limits
 
 - **Lake Formation only mode.** In the warehouse account, access to data lake tables is

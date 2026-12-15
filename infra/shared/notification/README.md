@@ -77,6 +77,8 @@ Then test the path as below.
 - **Mute a rule** (maintenance window): apply with
   `-var='disabled_notification_rules=["<key>"]'`; keys are in the `notification_rule_names`
   output.
+- **Add an OrcaBus database** (five stacks, this is step 5):
+  [docs/ops/cdc-ingest-add-source.md](../../../docs/ops/cdc-ingest-add-source.md).
 - **DMS task or instance replaced**: re-apply prod, since its rule matches the old ARN.
 - **Alerts in the dead-letter queue**: check the `ERROR_CODE` and `RULE_ARN` message attributes,
   fix the cause, then purge the queue.

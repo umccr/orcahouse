@@ -8,6 +8,11 @@ One file per procedure, named `<prefix>-<task>.md`. The prefix is the stack id (
 spans stacks. Each runbook's first line links to its stack, and the stack README's Operating
 section links back.
 
+## cdc-ingest
+
+- [cdc-ingest-add-source.md](cdc-ingest-add-source.md): add an OrcaBus database to CDC, across
+  dms, glue-crawler, lakeformation, orcavault-run and notification
+
 ## dms-orcabus-db
 
 - [dms-orcabus-db-change-endpoint.md](dms-orcabus-db-change-endpoint.md): stop the tasks, apply

@@ -2,7 +2,8 @@
 
 One Glue crawler per OrcaBus database, `orcabus-db-crawler-<database>`, which crawls the CDC
 that the [DMS CDC stack](../../dms/orcabus-db/README.md) writes to the landing zone into the Glue
-database `orcabus_<database>`.
+database `orcabus_<database>`. Specified in
+[openspec/specs/cdc-ingest](../../../../openspec/specs/cdc-ingest/spec.md).
 
 ## Deploy
 
@@ -20,6 +21,7 @@ terraform apply
   dev and prod, see [infra/workload/orcavault-run](../../../workload/orcavault-run/README.md).
 - **Crawl now** by starting a crawler from the console, or the OrcaVault run with
   `{"steps": ["crawl"]}`.
+- **Add an OrcaBus database** (five stacks): [docs/ops/cdc-ingest-add-source.md](../../../../docs/ops/cdc-ingest-add-source.md).
 
 ## Limits
 

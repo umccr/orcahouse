@@ -43,6 +43,8 @@ Run the `terraform` commands in the environment's directory.
   `orcavault` as the PowerUser, while no run or OrcaGlue job is going. Then start the
   [job](https://github.com/umccr/orcaglue/tree/main/spreadsheet-mart-tables#glue-job-run) by
   hand, as only a run's event starts it.
+- **Add an OrcaBus database** (five stacks, this is step 4):
+  [docs/ops/cdc-ingest-add-source.md](../../../docs/ops/cdc-ingest-add-source.md).
 - **Turn the unload off** by setting the environment's `unload` to `null` and applying.
 - **Pause the schedule** with `-var schedule_enabled=false`.
 - **Stop a run** by stopping its task, from the ECS console or the execution's `RunDbt` or
