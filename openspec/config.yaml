@@ -11,7 +11,8 @@ context: |
   Never include secret values, real patient, sample, subject or library identifiers, or query
   results in artifacts; use synthetic examples.
   Long-lived context lives outside OpenSpec: each stack's README.md (how it is built and
-  deployed), docs/architecture/structure.md (stack layout) and docs/decisions/ (why). System
+  deployed), docs/architecture/structure.md (stack layout and dependency order), docs/ops/
+  (runbooks) and docs/decisions/ (why); docs/dev/stack-docs.md says where each goes. System
   design lives in orcahouse-doc and orcahouse-project (decision 0008). Link to them instead of
   repeating them.
 
@@ -22,6 +23,8 @@ rules:
   specs:
     - Describe observable behaviour (resources and their contract, schedules, events, run outcomes, access), not HCL internals.
     - Use synthetic values in scenarios, never real IDs or secret names beyond documented paths.
+    - Contracts other stacks or repos consume (events, outcomes, schedules, alerts, access) live in the spec; stack READMEs link to it instead of restating it.
+    - Refer to files by repo path in backticks, not relative links; the spec moves when the change is archived.
   design:
     - Name the affected roots (paths under infra/), environments and accounts, and whether stacks.yaml changes.
     - State whether state moves, and whether any resource is replaced or destroyed. Follow docs/dev/move-a-stack.md for state moves.
@@ -31,9 +34,11 @@ rules:
     - Include `make test-catalog` when roots or backend keys change, and `make test-runner` when the OrcaVault runner changes.
     - Include the apply step per environment (dev before prod) as a task for a human with an admin session; agents do not apply.
     - Include updating docs/ or the stack README, or adding a decision record, when the change alters structure or makes a real decision.
+    - Include updating the stack's docs/ops/ runbooks when the change alters how the stack is deployed or operated.
 
 operations:
   archive:
     guidance:
       - Promote structural outcomes to docs/architecture/ (stack layout in structure.md) and real decisions to docs/decisions/ in the same branch.
       - After archiving, fix relative links in the archived proposal.md and design.md; the folder moves one level deeper.
+      - Promote lasting procedures from the change (manual steps, cross-account steps, recovery) to docs/ops/<prefix>-<task>.md and link them from the stack README. Never copy the change plan (flow, deploy order, rollback) into stack docs.

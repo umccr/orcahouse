@@ -41,3 +41,12 @@ repos:
         entry: >-
           bash -c 'f=docs/architecture/README.md; n=$(wc -l < "$f");
           [ "$n" -le 30 ] || { echo "$f has $((n)) lines (max 30). Link to orcahouse-doc or orcahouse-project instead of copying their content (docs/decisions/0008)."; exit 1; }'
+      # The orcavault-run/docs/ exclude goes when that stack gets its baseline (phase C).
+      - id: stack-docs-layout
+        name: the only .md under infra/ is each stack's README.md
+        language: fail
+        entry: >-
+          Only README.md is allowed under infra/. Put runbooks in docs/ops/<prefix>-<task>.md,
+          contracts in openspec/specs/, see docs/dev/stack-docs.md. Offending files:
+        files: ^infra/.*\.md$
+        exclude: (^|/)README\.md$|/(\.terraform|\.local|\.pytest_cache|\.venv)/|^infra/workload/orcavault-run/docs/

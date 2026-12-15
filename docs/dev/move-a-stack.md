@@ -19,5 +19,9 @@ stacks that use them.
 Then update the root's `path` in [stacks.yaml](../../stacks.yaml), fix any README `cd infra/...`
 instructions and Makefile/CI paths, and run `make test-catalog`.
 
+The stack id changes with the path ([stack docs](stack-docs.md#names)), so also rename the stack's
+`docs/ops/<stack-id>-*.md` runbooks, and update their entries in
+[docs/ops/README.md](../ops/README.md) and the links to them.
+
 Leave the old key's objects in S3 until every move is done. The bucket is versioned. Delete them
 as a separate, reviewed step.

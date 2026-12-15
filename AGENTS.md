@@ -87,6 +87,9 @@ Setup and commands: [docs/dev/README.md](docs/dev/README.md).
   Put a new how-to or note in its own file, `docs/dev/<topic>.md`, and add one line for it to
   the Index in [docs/README.md](docs/README.md). Per-stack detail belongs in that stack's
   `README.md`.
+- Stack docs follow [docs/dev/stack-docs.md](docs/dev/stack-docs.md): contracts in
+  `openspec/specs/`, runbooks in `docs/ops/`, one `README.md` per stack from the template, and no
+  other `.md` under `infra/`.
 - Read [docs/README.md](docs/README.md) (where things go) before adding docs, and
   [docs/decisions/README.md](docs/decisions/README.md) before adding a decision record.
   Never edit an accepted decision; supersede it.
