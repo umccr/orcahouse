@@ -12,3 +12,15 @@ section links back.
 
 - [notification-cross-account-topic-policy.md](notification-cross-account-topic-policy.md):
   ask the Slack topic owners to let the publisher roles publish
+
+## orcavault-run
+
+- [orcavault-run-initial-load.md](orcavault-run-initial-load.md): set up and load a new
+  environment once
+- [orcavault-run-release.md](orcavault-run-release.md): build, push and apply a new orcavault ref
+- [orcavault-run-rerun-after-failure.md](orcavault-run-rerun-after-failure.md): run again once
+  the cause of a failed run is fixed
+- [orcavault-run-run-image-by-hand.md](orcavault-run-run-image-by-hand.md): run the image outside
+  the state machine
+- [orcavault-run-query-run-results.md](orcavault-run-query-run-results.md): query the dbt run
+  results in Athena

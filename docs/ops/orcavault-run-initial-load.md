@@ -1,8 +1,10 @@
-# Initial load
+Stack: [infra/workload/orcavault-run](../../infra/workload/orcavault-run/README.md)
+
+# OrcaVault run: initial load
 
 These are the steps to set up an environment for the first time, including the
 complete load and legacy sources. After setup, the daily schedule keeps the
-warehouse up to date, see [Operating](../README.md#operating).
+warehouse up to date, see [Operating](../../infra/workload/orcavault-run/README.md#operating).
 
 They're only for a new database that OrcaVault hasn't run on yet. Step 7 isn't
 safe on an environment that's already set up.
@@ -28,16 +30,16 @@ terraform -chdir=account-wide apply
 
 Set the environment's `orcavault_release_ref` in its `release.auto.tfvars`, and
 build and push its image, see steps 1 and 2 of
-[Releasing a version](../README.md#releasing-a-version). If another environment
+[Release a version](orcavault-run-release.md). If another environment
 already runs that ref, its image is already pushed.
 
 ## 3. Apply the environment
 
 Apply the environment, see step 3 of
-[Releasing a version](../README.md#releasing-a-version). For the run results to
+[Release a version](orcavault-run-release.md). For the run results to
 be queried with Athena, its `orcavault_run_<env>` Glue database also needs to be
 in `run_databases` in `infra/service/lakeformation/environments/warehouse`, which is
-applied after, see [The run's results](../README.md#the-runs-results).
+applied after, see [Query the run results](orcavault-run-query-run-results.md).
 
 The schedule starts a run every day at 03:00 Melbourne time once it's applied.
 Steps 4 to 7 should be done before then, as a daily run before the legacy load
@@ -50,7 +52,7 @@ initial load, and apply again without it after step 8.
 dbt connects with Redshift IAM auth as the task role, so its database user is
 `IAMR:orcavault-run-<env>-dbt-task-role`. It builds the `psa`, `dcl`, `mart`,
 `seed`, `dbt_test__audit` and `ops` schemas. In dev, local builds use the
-PowerUser which can also write to these schemas..
+PowerUser which can also write to these schemas.
 
 As a Redshift admin, in the environment's workgroup, before the first run, with
 `<env>` replaced by `dev` or `prod`:
@@ -113,7 +115,7 @@ grant role orcavault_builder to "IAMR:AWSReservedSSO_AWSPowerUserAccess_<suffix>
 
 Then, as the PowerUser, deploy the UNLOAD procedure from orcavault at the
 environment's ref, with dbt or in Query Editor v2, see step 4 of
-[Releasing a version](../README.md#releasing-a-version):
+[Release a version](orcavault-run-release.md):
 
 ```bash
 dbt run-operation deploy_unload_schema
@@ -130,7 +132,7 @@ select identity_name, privilege_type from svv_function_privileges where function
 ## 5. Check the task
 
 The task needs network access listed under
-[Other considerations](../README.md#other-considerations). This checks the
+[Limits](../../infra/workload/orcavault-run/README.md#limits). This checks the
 deployed runner can get credentials and connect to Redshift. Expect exit code 0
 on the task once it's finished.
 
