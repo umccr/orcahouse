@@ -1,0 +1,37 @@
+schema: spec-driven
+skillsScope: project
+
+# Injected into every artifact's instructions. Keep it to constraints an agent cannot infer;
+# agent rules live in AGENTS.md and how we use OpenSpec is in docs/dev/spec-driven.md.
+context: |
+  OrcaHouse is the Terraform infrastructure of the UMCCR Redshift + data lake warehouse, in
+  account 115253169271 (ap-southeast-2): independent roots under infra/ grouped by stack kind
+  (service, workload, shared). The dbt project is in umccr/orcavault and TSA loading in
+  umccr/orcaglue. Read AGENTS.md before writing artifacts.
+  Never include secret values, real patient, sample, subject or library identifiers, or query
+  results in artifacts; use synthetic examples.
+  Long-lived context lives outside OpenSpec: docs/architecture/ (how it is built),
+  infra/README.md (stack layout) and docs/decisions/ (why). Link to them instead of repeating them.
+
+rules:
+  proposal:
+    - For a retrospective baseline, say so in Why and state that no infrastructure changes.
+    - If the change replaces or destroys a long-lived resource, moves state, changes cross-account access (Lake Formation, RAM, PrivateLink) or touches prod, say that a maintainer should review it as a draft PR before apply.
+  specs:
+    - Describe observable behaviour (resources and their contract, schedules, events, run outcomes, access), not HCL internals.
+    - Use synthetic values in scenarios, never real IDs or secret names beyond documented paths.
+  design:
+    - Name the affected roots (paths under infra/), environments and accounts, and whether infra/stacks.yaml changes.
+    - State whether state moves, and whether any resource is replaced or destroyed. Follow infra/README.md for state moves.
+    - Call out downstream impact on consumers (orcavault, OrcaGlue, Lake Formation consumers, the OrcaVaultRunFinished event).
+  tasks:
+    - Include `terraform fmt -check`, `terraform validate` and `terraform plan` for each affected root, and `make check`.
+    - Include `make test-catalog` when roots or backend keys change, and `make test-runner` when the OrcaVault runner changes.
+    - Include the apply step per environment (dev before prod) as a task for a human with an admin session; agents do not apply.
+    - Include updating docs/ or the stack README, or adding a decision record, when the change alters structure or makes a real decision.
+
+operations:
+  archive:
+    guidance:
+      - Promote structural outcomes to docs/architecture/ or infra/README.md and real decisions to docs/decisions/ in the same branch.
+      - After archiving, fix relative links in the archived proposal.md and design.md; the folder moves one level deeper.

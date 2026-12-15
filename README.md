@@ -1,5 +1,8 @@
 # OrcaHouse
 
+<!-- Landing page only, capped at 60 lines by a pre-commit hook. Do not add content here: put a
+     new how-to or note in its own docs/dev/<topic>.md and add one line to the Index in docs/README.md. -->
+
 [![Pull Request Build Status](https://github.com/umccr/orcahouse/workflows/Pull%20Request%20Build/badge.svg)](https://github.com/umccr/orcahouse/actions/workflows/prbuild.yml)
 
 Enterprise Data Warehouse Project
@@ -29,10 +32,14 @@ resources being deployed showing up in Console UI would also be reflected in the
 
 Similarly, If I am browsing at LakeFormation via Console UI, I would inspect the corresponding [lakeformation](infra/service/lakeformation) component terraform code.
 
-The end-to-end data flow is in [docs](docs/README.md).
+The end-to-end data flow is in [docs/architecture](docs/architecture/README.md).
 
 This enables parity between the Console UI and the Terraform code for one single unit deployment of the OrcaHouse.
 
 Hence, one single unit deployment of the OrcaHouse deployment requires one AWS account. 
 
 This is the system requirement for the warehouse.
+
+## Documentation
+
+See [docs/](docs/README.md) for setup, architecture, spec-driven changes and decision records.
