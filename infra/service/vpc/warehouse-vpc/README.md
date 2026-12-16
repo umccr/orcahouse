@@ -1,3 +1,6 @@
+> **Not deployed.** The warehouse reaches the OrcaBus DB over PrivateLink instead, see
+> [decision 0004](../../../../docs/decisions/0004-privatelink-to-orcabus-db.md). Do not revive this stack without a maintainer.
+
 # FIXME
 
 * Pivoted back to use `UomPrimaryVpc`.

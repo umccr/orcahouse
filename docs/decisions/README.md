@@ -51,3 +51,4 @@ Status values: Proposed, Accepted, Superseded by NNNN.
 | 0006 | [Group infra/ by stack kind, with a catalog](0006-infra-by-stack-kind.md) | Proposed |
 | 0007 | [Terraform: specific over generic, modules bounded within a stack](0007-terraform-modules-bounded-within-a-stack.md) | Proposed |
 | 0008 | [System of implementation: link to the intent docs, never copy them](0008-implementation-repo-links-to-intent-docs.md) | Proposed |
+| 0009 | [Buckets are standalone service stacks, first in and last out](0009-buckets-are-standalone-service-stacks.md) | Proposed |

@@ -84,7 +84,8 @@ Search the existing stacks and modules before creating a new one.
 - Modules stay inside their stack, and are never shared across stacks. See
   [Writing Terraform modules](../dev/terraform-modules.md) and
   [decision 0007](../decisions/0007-terraform-modules-bounded-within-a-stack.md).
-- Every stack has a `README.md`: what it provisions, how to deploy it, and any operational notes.
+- Every stack has one `README.md`: what it provisions, how to deploy it, and any operational notes
+  ([stack docs](../dev/stack-docs.md)).
 - Terraform version, provider pin, backend settings and default tags are the same everywhere.
   See the Terraform rules in [AGENTS.md](../../AGENTS.md#terraform-rules).
 
@@ -110,6 +111,72 @@ infra/
 ```
 
 [stacks.yaml](../../stacks.yaml) is the full list, root by root.
+
+## Dependency order
+
+Stacks are isolated by design and coupled by **names, not state**: no root reads another's
+state. A stack finds what it needs by name, through a data source or a name written in its
+config (a bucket, a role, a crawler, a Glue database). So the order below is not enforced by
+Terraform; it is the order in which those names must exist.
+
+1. **Buckets** (`s3/*`): deployed first and destroyed last
+   ([decision 0009](../decisions/0009-buckets-are-standalone-service-stacks.md)).
+2. **Network**: `vpc/endpoint-services/orcabus-db` (PrivateLink to the OrcaBus DB) and
+   `ec2/account-wide`.
+3. **Platform**: `redshift`, `aurora`, `athena/workgroup`, `ec2/warehouse-mgmt`, and the
+   `lakeformation/environments/warehouse` admins and data lake locations.
+4. **Ingest and catalog**: `dms/orcabus-db`, then `glue-crawler/orcabus-db`;
+   `glue-crawler/orcavault-db`.
+5. **Workload**: `orcavault-run` (`account-wide`, then its environments).
+6. **Grants**: `lakeformation/environments/warehouse` grants on the Glue databases, then
+   `lakeformation/environments/umccr-prod` (resource links to the shared databases).
+7. **Shared**: `notification`, last in and first out: it watches resources by name and looks up
+   the DMS ARNs.
+
+`lakeformation/environments/warehouse` is one root in two places: its admins and locations come
+before the stacks that grant themselves Lake Formation permissions (the crawlers,
+`orcavault-run`), and its grants come after the databases those stacks create. A build from
+empty would need it applied twice; this has not been tried.
+
+```mermaid
+flowchart LR
+  subgraph buckets[Buckets]
+    lz[s3/landing-zone]
+    ov[s3/orcavault]
+    cache[s3/orcahouse-cache]
+  end
+  eps[vpc/endpoint-services/orcabus-db]
+  rs[redshift]
+  dms[dms/orcabus-db]
+  cdcc[glue-crawler/orcabus-db]
+  martc[glue-crawler/orcavault-db]
+  run[workload/orcavault-run]
+  lf[lakeformation/warehouse]
+  lfc[lakeformation/umccr-prod]
+  notify[shared/notification]
+
+  lz --> dms & cdcc & run
+  eps --> dms
+  dms --> cdcc
+  ov --> martc & run & lf
+  cache --> athena[athena/workgroup]
+  ov --> aurora[aurora]
+  rs --> run & lf
+  cdcc --> run & lf & notify
+  martc --> lf & notify
+  run --> lf & notify
+  dms --> notify
+  lf --> lfc
+```
+
+An arrow means "must exist first": the target uses a name or ARN from the source. Stacks with
+no arrows (`ec2/*`, `s3/oncovault`, `s3/pulumi-state`) can go in any order after their layer.
+
+A change that spans stacks is one small change per stack, applied (ideally PR'd) in this order,
+with a check between steps. Example: adding a CDC source in
+[PR #292](https://github.com/umccr/orcahouse/pull/292) went `dms/orcabus-db` (verify the
+Parquet lands) → `glue-crawler/orcabus-db` (verify the tables) → `lakeformation` (grant) →
+`orcavault-run` (consume) → `notification` (watch). Tear down in reverse.
 
 ## Catalog
 
@@ -150,8 +217,9 @@ The key follows the path, so moving a root means moving its state. See
 2. Create the root(s), with the standard `terraform` block and the backend `key` from the
    convention.
 3. Add one entry per root to [stacks.yaml](../../stacks.yaml).
-4. Write the stack's `README.md`.
-5. Run `terraform fmt -check && terraform validate && terraform plan` in each root, then
+4. Place it in the [dependency order](#dependency-order).
+5. Write the stack's `README.md` ([template](../dev/stack-docs.md#readme-template)).
+6. Run `terraform fmt -check && terraform validate && terraform plan` in each root, then
    `make check` and `make test-catalog`.
 
 ## Adding a kind

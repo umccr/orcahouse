@@ -1,73 +1,43 @@
-# LakeFormation Infrastructure
+# Lake Formation
 
-See the [system design document](https://github.com/umccr/orcahouse-doc/tree/main/arch) for high-level architecture.
+Lake Formation in the warehouse account: its admins and data lake locations, the grants on the
+Glue databases (CDC, mart and run results) to warehouse roles, and the cross-account sharing of
+the mart to consumer accounts through AWS RAM. Each consumer account gets resource links to the
+shared databases, and grants to its own roles. Who gets what is specified in
+[openspec/specs/lakeformation](../../../openspec/specs/lakeformation/spec.md).
 
-The production grade LakeFormation infrastructure for the Data Warehouse project.
+## Roots
 
-The LakeFormation takes care of data mart tables sharing to the consumer environments.
+| Directory | Account | Profile |
+| --- | --- | --- |
+| `environments/warehouse` | warehouse `115253169271` (producer) | `unimelb-warehouse-prod-admin` |
+| `environments/umccr-prod` | UMCCR prod (consumer) | `umccr-prod-admin` |
+| `modules/lakeformation-consumer` | used by consumer roots | |
 
-The LakeFormation is capable of enforcing data tables permissions all the way down to the cell level.
+## Deploy
 
-For a given data policy, LakeFormation can be setup at levels:
-- Database
-- Table
-- Column
-- Row
-- Cell
-
-**Mandatory Reading:**
-
-Note: Within the warehouse account, the LakeFormation is configured to [LakeFormation Only Mode](https://www.google.com/search?q=lake+formation+only+mode) access control for "data" from S3 buckets (aka "Datalake").
-
-> AWS Lake Formation provides a relational database management system (RDBMS) permissions model to grant or revoke access to catalogs, databases, tables, and columns in the Data Catalog with underlying data in Amazon S3.
-
-> The easy-to-manage Lake Formation permissions replace the complex Amazon S3 bucket policies and corresponding IAM policies.
-
-> Lake Formation uses "[credential vending](https://joudwawad.medium.com/data-engineering-on-aws-aws-lake-formation-for-data-governance-and-security-9c6e4d049350)" functionality to provide temporary access to Amazon S3 data.
-
-- https://joudwawad.medium.com/data-engineering-on-aws-aws-lake-formation-for-data-governance-and-security-9c6e4d049350
-- https://aws.github.io/aws-lakeformation-best-practices/adopting-lake-formation/lake-formation-adoption-modes/
-- https://aws.github.io/aws-lakeformation-best-practices/lf-tags/basics/
-- https://docs.aws.amazon.com/lake-formation/latest/dg/how-it-works.html
-- https://docs.aws.amazon.com/lake-formation/latest/dg/data-filtering.html
-- https://aws.amazon.com/blogs/big-data/part-1-effective-data-lakes-using-aws-lake-formation-implementing-cell-level-and-row-level-security/
-
----
-
-The environments are managed separately for isolation.
-
-Do like so.
-
-## Warehouse Environment
+Apply `environments/warehouse` first, then the consumer:
 
 ```
-export AWS_PROFILE=unimelb-warehouse-prod-admin
-```
+export AWS_PROFILE=<profile>
 
-```
-cd environments/warehouse
-```
-
-```
+cd environments/<env>
 terraform init
 terraform plan
 terraform apply
 ```
 
-## Consumer Environment
+## Operating
 
-### umccr-prod
+- **Add an OrcaBus database** (five stacks, this is step 3):
+  [docs/ops/cdc-ingest-add-source.md](../../../docs/ops/cdc-ingest-add-source.md).
 
-```
-export AWS_PROFILE=umccr-prod-admin
-```
+## Limits
 
-```
-cd environments/umccr-prod
-```
-
-```
-terraform init
-terraform plan
-terraform apply
-```
+- **Lake Formation only mode.** In the warehouse account, access to data lake tables is
+  controlled by Lake Formation grants, not S3 bucket or IAM policies alone. A role needs a grant
+  here (or in the stack that owns it) to read a table. See
+  [how Lake Formation works](https://docs.aws.amazon.com/lake-formation/latest/dg/how-it-works.html).
+- **Order with other stacks.** The admins and locations must exist before stacks that grant
+  themselves permissions, and the grants need the Glue databases those stacks create; see the
+  [dependency order](../../../docs/architecture/structure.md#dependency-order).

@@ -1,8 +1,10 @@
 # Landing Zone Bucket
 
-Thy shall be referred to as `lz` bucket.
-
 This stack provisions the S3 bucket for OrcaHouse data landing zone purpose.
+
+Short name: the `lz` bucket.
+
+## Deploy
 
 ```
 export AWS_PROFILE=unimelb-warehouse-prod-admin

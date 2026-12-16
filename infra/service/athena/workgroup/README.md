@@ -1,10 +1,10 @@
-# Athena Workgroup
+# Athena workgroups
 
-This stack creates Athena workgroups for OrcaHouse in general.
+The Athena workgroups `development` and `production`, with their query results in the
+`orcahouse-cache` buckets. The dbt-athena adapter needs them, and the OrcaVault run results are
+queried in them. The default workgroup `primary` still works for ad hoc queries.
 
-The developer may still choose to use the default managed workgroup name `primary`.
-
-However. This stack's workgroups are essentially needed for the dbt-athena adapter to run queries.
+## Deploy
 
 ```
 export AWS_PROFILE=unimelb-warehouse-prod-admin

@@ -1,39 +1,28 @@
-# Redshift Infrastructure
+# Redshift Serverless
 
-The production grade Redshift Serverless infrastructure for the Data Warehouse project.
+The Redshift Serverless namespace and workgroup per environment, `orcahouse-<env>`, where the
+OrcaVault run builds the `orcavault` database. The namespace role `<env>-redshift-namespace-role`
+reads the data lake through Lake Formation and writes the mart unload.
 
-The `dev` and `prod` environments are managed separately for isolation.
+## Roots
 
-Do like so.
+`environments/dev` and `environments/prod`, each using `modules/redshift-serverless`.
+
+## Deploy
 
 ```
 export AWS_PROFILE=unimelb-warehouse-prod-admin
-```
 
-## dev
-
-```
-cd environments/dev
-
+cd environments/<env>
 terraform init
 terraform plan
 terraform apply
 ```
 
-## prod
+## Limits
 
-```
-cd environments/prod
-
-terraform init
-terraform plan
-terraform apply
-```
-
-## Requirements / Conditions
-
-This expects certain infrastructure it exist in the warehouse target AWS account:
-- terraform state bucket
-- a VPC (name = UomPrimaryVpc)  # NOTE: preconfigured in account, not the same as defined in infra/service/vpc/ of this repo
-- private subnets (tag:Network = Private)
-- Security Groups (tag:Name = UomPrimaryVpcEndpoints)
+- **Query time limit.** Each workgroup stops any query that runs longer than 900 seconds
+  (`max_query_execution_time`).
+- **Monthly compute limit.** Each workgroup is deactivated once it uses 240 RPU-hours in a month
+  (`compute_limit_amount`), and once it uses 1 TB of cross-region data sharing. Everything on the
+  workgroup counts, including the OrcaVault run.
