@@ -1,72 +1,46 @@
-# The s3 bucket configuration for run results. Each run writes an event to
-# runs/<run_id>/event.json, and dbt's run_results.json and manifest.json under v1/.
+# The run results bucket is a standalone stack, infra/service/s3/orcavault-run-results
+# (decision 0009). Each run writes an event to runs/<run_id>/event.json, and dbt's
+# run_results.json and manifest.json under v1/ and state/.
 
-resource "aws_s3_bucket" "results" {
-  bucket           = "${local.name_prefix}-results-${data.aws_caller_identity.current.account_id}-${data.aws_region.current.region}-an"
-  bucket_namespace = "account-regional"
-  force_destroy    = false
+data "aws_s3_bucket" "results" {
+  bucket = "${local.name_prefix}-results-${data.aws_caller_identity.current.account_id}-${data.aws_region.current.region}-an"
 }
 
-resource "aws_s3_bucket_server_side_encryption_configuration" "results" {
-  bucket = aws_s3_bucket.results.id
-
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
-  }
-}
-
-resource "aws_s3_bucket_public_access_block" "results" {
-  bucket                  = aws_s3_bucket.results.id
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
-  skip_destroy            = true
-}
-
-resource "aws_s3_bucket_lifecycle_configuration" "results" {
-  bucket = aws_s3_bucket.results.id
-
-  # Only the events expire. The dbt artifacts under v1/ are kept.
-  rule {
-    id     = "expire-runs"
-    status = "Enabled"
-
-    filter {
-      prefix = local.results_prefix
-    }
-
-    expiration {
-      days = var.results_retention_days
-    }
-
-    abort_incomplete_multipart_upload {
-      days_after_initiation = 7
-    }
-  }
-}
-
-data "aws_iam_policy_document" "results" {
-  statement {
-    sid       = "DenyInsecureTransport"
-    effect    = "Deny"
-    actions   = ["s3:*"]
-    resources = [aws_s3_bucket.results.arn, "${aws_s3_bucket.results.arn}/*"]
-    principals {
-      type        = "*"
-      identifiers = ["*"]
-    }
-    condition {
-      test     = "Bool"
-      variable = "aws:SecureTransport"
-      values   = ["false"]
-    }
-  }
-}
-
-resource "aws_s3_bucket_policy" "results" {
-  bucket = aws_s3_bucket.results.id
-  policy = data.aws_iam_policy_document.results.json
-}
+# Applied 2026-12-17: these blocks dropped the bucket from this state, without destroying it,
+# when it moved to infra/service/s3/orcavault-run-results (decision 0009). Kept for the record.
+# Do not uncomment: they would conflict with a resource of the same name added here later.
+#
+# removed {
+#   from = aws_s3_bucket.results
+#   lifecycle {
+#     destroy = false
+#   }
+# }
+#
+# removed {
+#   from = aws_s3_bucket_server_side_encryption_configuration.results
+#   lifecycle {
+#     destroy = false
+#   }
+# }
+#
+# removed {
+#   from = aws_s3_bucket_public_access_block.results
+#   lifecycle {
+#     destroy = false
+#   }
+# }
+#
+# removed {
+#   from = aws_s3_bucket_lifecycle_configuration.results
+#   lifecycle {
+#     destroy = false
+#   }
+# }
+#
+# removed {
+#   from = aws_s3_bucket_policy.results
+#   lifecycle {
+#     destroy = false
+#   }
+# }

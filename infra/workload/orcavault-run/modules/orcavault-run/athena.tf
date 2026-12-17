@@ -1,7 +1,7 @@
 # The Glue table that Athena queries the run results with. The runner writes the dbt
 # run_results.json of each run to v1/run_results/year=<YYYY>/month=<MM>/day=<DD>/<run_id>/run_results.json.
 locals {
-  run_results_location = "s3://${aws_s3_bucket.results.bucket}/${local.run_results_prefix}"
+  run_results_location = "s3://${data.aws_s3_bucket.results.bucket}/${local.run_results_prefix}"
 
   # The fields of run_results.json, see https://schemas.getdbt.com/dbt/run-results/v6.json.
   # We can't include all fields in args because there are too many to list, and the parser

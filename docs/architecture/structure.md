@@ -144,6 +144,7 @@ flowchart LR
     lz[s3/landing-zone]
     ov[s3/orcavault]
     cache[s3/orcahouse-cache]
+    ovr[s3/orcavault-run-results]
   end
   eps[vpc/endpoint-services/orcabus-db]
   rs[redshift]
@@ -156,6 +157,7 @@ flowchart LR
   notify[shared/notification]
 
   lz --> dms & cdcc & run
+  ovr --> run
   eps --> dms
   dms --> cdcc
   ov --> martc & run & lf

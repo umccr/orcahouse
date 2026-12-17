@@ -12,8 +12,7 @@ several stacks read the same bucket (the landing zone is read by DMS, the CDC cr
 OrcaVault run; the OrcaVault bucket by the mart crawler, the run, Aurora and Lake Formation).
 
 The warehouse data buckets were already built this way, in `infra/service/s3/*`, and every
-consumer finds them by name. One bucket is not: `orcavault-run` creates its own results bucket
-(run events and dbt artifacts). This record writes down why, reconstructed from the code.
+consumer finds them by name. This record writes down why, reconstructed from the code.
 
 ## Decision
 
@@ -38,6 +37,5 @@ owner.
 - Consumers depend on a bucket name, not on state; renaming a bucket is a cross-stack change in
   dependency order.
 - Bucket stacks rarely change, so they rarely need a spec.
-- The `orcavault-run` results bucket does not follow this yet. It is to be moved to
-  `infra/service/s3/` in a later refactor. That moves the bucket from the `orcavault-run` state
-  into a new stack's state, so it needs a maintainer's review first.
+- The `orcavault-run` results bucket, first created inside that stack, was moved to
+  `infra/service/s3/orcavault-run-results`.

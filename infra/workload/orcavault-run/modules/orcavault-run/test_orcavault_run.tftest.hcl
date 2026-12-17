@@ -467,7 +467,7 @@ run "task_writes_its_event" {
   assert {
     condition = contains(
       jsondecode(aws_ecs_task_definition.dbt.container_definitions)[0].environment,
-      { name = "ORCAVAULT_RESULTS_BUCKET", value = aws_s3_bucket.results.bucket },
+      { name = "ORCAVAULT_RESULTS_BUCKET", value = data.aws_s3_bucket.results.bucket },
     )
     error_message = "the task should be given the results bucket"
   }
@@ -475,7 +475,7 @@ run "task_writes_its_event" {
   assert {
     condition = anytrue([
       for statement in data.aws_iam_policy_document.dbt_task.statement :
-      try(contains(statement.resources, "${aws_s3_bucket.results.arn}/*"), false)
+      try(contains(statement.resources, "${data.aws_s3_bucket.results.arn}/*"), false)
     ])
     error_message = "the task should be able to write its event, manifest and run results"
   }
@@ -520,7 +520,7 @@ run "environments_are_separate" {
         aws_ecs_cluster.this.name,
         aws_ecs_task_definition.dbt.family,
         aws_cloudwatch_log_group.dbt.name,
-        aws_s3_bucket.results.bucket,
+        data.aws_s3_bucket.results.bucket,
         aws_iam_role.ecs_execution.name,
         aws_iam_role.dbt_task.name,
         aws_iam_role.states.name,

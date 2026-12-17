@@ -158,13 +158,3 @@ variable "max_hours_without_success" {
   }
 }
 
-variable "results_retention_days" {
-  description = "The number of days to retain the run events in the results bucket."
-  type        = number
-  default     = 90
-
-  validation {
-    condition     = var.results_retention_days >= 1
-    error_message = "results_retention_days must be at least 1."
-  }
-}

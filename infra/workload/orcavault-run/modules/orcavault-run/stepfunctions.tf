@@ -427,7 +427,7 @@ resource "aws_sfn_state_machine" "run" {
         Type     = "Task"
         Resource = "arn:aws:states:::aws-sdk:s3:getObject"
         Arguments = {
-          Bucket = aws_s3_bucket.results.bucket
+          Bucket = data.aws_s3_bucket.results.bucket
           Key    = "{% '${local.results_prefix}' & $states.context.Execution.Name & '/event.json' %}"
         }
         Assign = { detail = "{% $parse($states.result.Body) %}" }
@@ -546,7 +546,7 @@ resource "aws_sfn_state_machine" "run" {
         Type     = "Task"
         Resource = "arn:aws:states:::aws-sdk:s3:getObject"
         Arguments = {
-          Bucket = aws_s3_bucket.results.bucket
+          Bucket = data.aws_s3_bucket.results.bucket
           Key    = "{% '${local.results_prefix}' & $states.context.Execution.Name & '/unload/event.json' %}"
         }
         Assign = { unloadDetail = "{% $parse($states.result.Body) %}" }
