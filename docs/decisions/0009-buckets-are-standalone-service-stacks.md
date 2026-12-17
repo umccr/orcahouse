@@ -1,6 +1,6 @@
 # 9. Buckets are standalone service stacks, first in and last out
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-16 (recorded after the fact)
 
 ## Context

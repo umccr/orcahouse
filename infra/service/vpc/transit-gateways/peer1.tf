@@ -45,7 +45,8 @@ data "aws_route_tables" "uom_private_route_table_ids" {
 }
 
 module "tgw_peer1" {
-  source = "terraform-aws-modules/transit-gateway/aws"
+  source  = "terraform-aws-modules/transit-gateway/aws"
+  version = "3.3.1"
 
   providers = {
     aws = aws.unimelb

@@ -14,11 +14,17 @@
 
 # --- service -------------------------------------------------------------------------------
 
-- path: infra/service/athena/workgroup
+- path: infra/service/athena/workgroup/environments/dev
   kind: service
   services: [athena]
   account: "115253169271"
-  env: all
+  env: dev
+
+- path: infra/service/athena/workgroup/environments/prod
+  kind: service
+  services: [athena]
+  account: "115253169271"
+  env: prod
 
 - path: infra/service/aurora/environments/dev
   kind: service
@@ -93,35 +99,65 @@
   account: "115253169271"
   env: prod
 
-- path: infra/service/s3/landing-zone
+- path: infra/service/s3/landing-zone/environments/dev
   kind: service
   services: [s3]
   account: "115253169271"
-  env: all
+  env: dev
 
-- path: infra/service/s3/oncovault
+- path: infra/service/s3/landing-zone/environments/prod
   kind: service
   services: [s3]
   account: "115253169271"
-  env: all
+  env: prod
 
-- path: infra/service/s3/orcahouse-cache
+- path: infra/service/s3/oncovault/environments/dev
   kind: service
   services: [s3]
   account: "115253169271"
-  env: all
+  env: dev
 
-- path: infra/service/s3/orcavault
+- path: infra/service/s3/oncovault/environments/prod
   kind: service
   services: [s3]
   account: "115253169271"
-  env: all
+  env: prod
 
-- path: infra/service/s3/orcavault-run-results
+- path: infra/service/s3/orcahouse-cache/environments/dev
   kind: service
   services: [s3]
   account: "115253169271"
-  env: all
+  env: dev
+
+- path: infra/service/s3/orcahouse-cache/environments/prod
+  kind: service
+  services: [s3]
+  account: "115253169271"
+  env: prod
+
+- path: infra/service/s3/orcavault/environments/dev
+  kind: service
+  services: [s3]
+  account: "115253169271"
+  env: dev
+
+- path: infra/service/s3/orcavault/environments/prod
+  kind: service
+  services: [s3]
+  account: "115253169271"
+  env: prod
+
+- path: infra/service/s3/orcavault-run-results/environments/dev
+  kind: service
+  services: [s3]
+  account: "115253169271"
+  env: dev
+
+- path: infra/service/s3/orcavault-run-results/environments/prod
+  kind: service
+  services: [s3]
+  account: "115253169271"
+  env: prod
 
 - path: infra/service/s3/pulumi-state
   kind: service

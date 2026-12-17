@@ -1,6 +1,6 @@
 # 6. Group infra/ by stack kind, with a catalog
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-15 (recorded after the fact; done 2026-12-14)
 
 ## Context

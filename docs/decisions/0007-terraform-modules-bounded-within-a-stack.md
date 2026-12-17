@@ -1,6 +1,6 @@
 # 7. Terraform: specific over generic, modules bounded within a stack
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-15 (recorded after the fact)
 
 ## Context

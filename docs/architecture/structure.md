@@ -94,7 +94,7 @@ Search the existing stacks and modules before creating a new one.
 ```
 infra/
 ├── service/
-│   ├── athena/workgroup/                  # Athena workgroups (dev/prod) for the lake path
+│   ├── athena/workgroup/environments/{dev,prod}  # Athena workgroups for the lake path
 │   ├── aurora/environments/{dev,prod}     # Aurora "Data API backend"
 │   ├── dms/orcabus-db/                    # DMS CDC: OrcaBus Aurora -> S3 landing zone (Parquet)
 │   ├── ec2/{account-wide,warehouse-mgmt}  # Account-wide SG rule + EICE, and the bastion
@@ -102,7 +102,7 @@ infra/
 │   ├── glue-crawler/orcavault-db/         # Crawl the mart UNLOAD -> Glue DB orcavault_<env>_mart
 │   ├── lakeformation/environments/        # warehouse (producer), umccr-prod (consumer)
 │   ├── redshift/environments/{dev,prod}   # Redshift Serverless
-│   ├── s3/                                # landing-zone, orcavault, oncovault, orcahouse-cache, pulumi-state
+│   ├── s3/                                # buckets, each environments/{dev,prod}; pulumi-state one root
 │   └── vpc/                               # endpoint-services (PrivateLink, IN USE), others NOT in use
 ├── workload/
 │   └── orcavault-run/                     # Daily run: crawl CDC -> dbt on ECS Fargate -> unload mart
@@ -186,7 +186,7 @@ Parquet lands) → `glue-crawler/orcabus-db` (verify the tables) → `lakeformat
 
 | Field | Meaning |
 |-------|---------|
-| `path` | Root directory from the repo root, e.g. `infra/service/athena/workgroup` |
+| `path` | Root directory from the repo root, e.g. `infra/service/athena/workgroup/environments/dev` |
 | `kind` | `service`, `workload` or `shared`. It must match the directory under `infra/` |
 | `workload` | Workload name (kind `workload` only) |
 | `services` | AWS services the root provisions |

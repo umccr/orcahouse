@@ -1,6 +1,6 @@
 # 4. PrivateLink to the OrcaBus DB, not VPC peering or transit gateway
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-15 (recorded after the fact)
 
 ## Context

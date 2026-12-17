@@ -1,6 +1,6 @@
 # 8. This repo is a system of implementation; link to the intent docs, never copy them
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-15
 
 ## Context

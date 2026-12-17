@@ -27,8 +27,8 @@ hop through modules and locals, simplify.
 - **Discouraged: logic-driven branching.** Logic that decides *whether* a resource exists or
   *what shape* it has, so the reader has to evaluate it to know what is deployed.
 
-Explicit duplication is accepted. Two environment files that look alike (`dev.tf` and `prod.tf`
-in `infra/service/s3/*`) are easier to read and safer to change than one parameterised abstraction.
+Explicit duplication is accepted. Two environment roots that look alike (`environments/dev` and
+`environments/prod`) are easier to read and safer to change than one parameterised abstraction.
 
 ## Guidelines
 

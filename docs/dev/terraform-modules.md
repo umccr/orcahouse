@@ -6,8 +6,8 @@ This repo's Terraform is application code. It deploys and runs one production wa
 not library code for others to include. So write for the warehouse's own requirements and
 operation, not for an imagined general case.
 
-- **Don't abstract early.** Write the specific resources first. Make a module only for the
-  multi-environment case (see [When to make a module](#when-to-make-a-module)).
+- **Don't abstract early.** Write the specific resources first. Make a module only when a
+  stack's environments share wiring (see [When to make a module](#when-to-make-a-module)).
 - **Reuse before you write.** For a generic building block, use a well-known, well-tested
   registry module, pinned (see [Registry modules](#conventions)):
   - [Terraform Registry](https://registry.terraform.io/?product_intent=terraform)
@@ -42,8 +42,7 @@ Examples: `infra/service/{redshift,aurora,lakeformation}`, `infra/service/glue-c
 `infra/shared/notification`, `infra/workload/orcavault-run`.
 
 **Many stacks, share nothing.** Flat, use-case-specific roots with no modules. Similar code is
-copied, not shared. Examples: `infra/service/s3/*`, `infra/service/ec2/*`,
-`infra/service/dms/orcabus-db`.
+copied, not shared. Examples: `infra/service/ec2/*`, `infra/service/dms/orcabus-db`.
 
 **Mix and match.** Both patterns can sit under one AWS service. In
 `infra/service/glue-crawler`, `orcabus-db` is a flat root and `orcavault-db` uses a module with
@@ -51,9 +50,10 @@ environments.
 
 ## When to make a module
 
-Make a module when the same stack is deployed to more than one environment. Don't make one to
-share code between two different stacks: copy the code instead. Or make it generic in a separate
-repository and use it here at a pinned version.
+Make a module when a stack's environments share wiring; otherwise each `environments/<env>` root
+writes its resources out ([decision 0003](../decisions/0003-environment-directories-no-workspaces.md)).
+Don't make a module to share code between two different stacks: copy the code instead. Or make
+it generic in a separate repository and use it here at a pinned version.
 
 ## Conventions
 
@@ -72,8 +72,7 @@ repository and use it here at a pinned version.
 - **Tests**: `terraform test` with `mock_provider`, in `test_<name>.tftest.hcl` next to the
   module. See `infra/workload/orcavault-run/modules/orcavault-run`. To run it in CI, add it to
   `make test-iac`.
-- **Registry modules**: pin an exact `version`. The transit-gateway module is a deliberate
-  exception, in a stack that is not deployed (see [AGENTS.md](../../AGENTS.md#terraform-rules)).
+- **Registry modules**: pin an exact `version`.
 
 ## Checklist: a new module
 
