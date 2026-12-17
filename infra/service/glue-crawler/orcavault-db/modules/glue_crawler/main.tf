@@ -13,7 +13,7 @@ resource "aws_glue_crawler" "this" {
       Partitions = {
         AddOrUpdateBehavior = "InheritFromTable"
       }
-      Tables     = {
+      Tables = {
         AddOrUpdateBehavior = "MergeNewColumns"
       }
     }

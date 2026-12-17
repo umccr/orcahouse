@@ -7,7 +7,7 @@ variable "bucket_name" {
 }
 
 variable "schema" {
-  type    = string
+  type = string
 }
 
 variable "name_prefix" {

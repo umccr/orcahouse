@@ -49,3 +49,11 @@ repos:
           contracts in openspec/specs/, see docs/dev/stack-docs.md. Offending files:
         files: ^infra/.*\.md$
         exclude: (^|/)README\.md$|/(\.terraform|\.local|\.pytest_cache|\.venv)/
+      - id: terraform-fmt
+        name: terraform fmt -check on infra/
+        language: system
+        files: ^infra/.*\.(tf|tfvars|tftest\.hcl)$
+        pass_filenames: false
+        entry: >-
+          bash -c 'terraform fmt -check -recursive infra ||
+          { echo "Not formatted (listed above). Run: terraform fmt -recursive infra"; exit 1; }'
