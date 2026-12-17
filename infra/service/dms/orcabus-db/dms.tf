@@ -12,8 +12,8 @@ resource "aws_dms_replication_subnet_group" "this" {
 resource "aws_dms_replication_instance" "this" {
   replication_instance_id    = "${local.name_prefix}-replication-instance"
   replication_instance_class = "dms.t3.small" # https://docs.aws.amazon.com/dms/latest/userguide/CHAP_ReplicationInstance.Types.html
-  engine_version             = "3.6.1" # https://docs.aws.amazon.com/dms/latest/userguide/CHAP_ReleaseNotes.html
-  allocated_storage          = 20      # GB
+  engine_version             = "3.6.1"        # https://docs.aws.amazon.com/dms/latest/userguide/CHAP_ReleaseNotes.html
+  allocated_storage          = 20             # GB
   apply_immediately          = true
   auto_minor_version_upgrade = true
   multi_az                   = false

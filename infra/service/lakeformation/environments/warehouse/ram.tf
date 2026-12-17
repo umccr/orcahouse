@@ -8,7 +8,7 @@
 
 locals {
   consumer_account_ids = [
-    "472057503814",  # umccr-prod
+    "472057503814", # umccr-prod
   ]
 
   # FIXME oncovault is still in dev mode. we should share prod mart for cross account

@@ -55,9 +55,9 @@ resource "aws_lakeformation_permissions" "resource_link_tables" {
     for item in flatten([
       for principal in local.consumer_principals : [
         for local_db, source_db in module.lakeformation_consumer.resource_link_database_names : {
-          key        = "${principal}__${local_db}"
-          principal  = principal
-          source_db  = source_db
+          key       = "${principal}__${local_db}"
+          principal = principal
+          source_db = source_db
         }
       ]
     ]) : item.key => item
@@ -67,8 +67,8 @@ resource "aws_lakeformation_permissions" "resource_link_tables" {
   permissions = ["SELECT", "DESCRIBE"]
 
   table {
-    database_name = each.value.source_db    # ← warehouse database name
-    catalog_id    = "115253169271"          # ← warehouse account ID
+    database_name = each.value.source_db # ← warehouse database name
+    catalog_id    = "115253169271"       # ← warehouse account ID
     wildcard      = true
   }
 
