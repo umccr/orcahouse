@@ -43,12 +43,12 @@ Status values: Proposed, Accepted, Superseded by NNNN.
 
 | #    | Decision                                                                 | Status   |
 |------|--------------------------------------------------------------------------|----------|
-| 0001 | [Record architecture decisions](0001-record-architecture-decisions.md)   | Proposed |
-| 0002 | [Spec-driven changes with OpenSpec](0002-adopt-openspec.md)               | Proposed |
-| 0003 | [One directory per environment, no Terraform workspaces](0003-environment-directories-no-workspaces.md) | Proposed |
-| 0004 | [PrivateLink to the OrcaBus DB, not VPC peering or transit gateway](0004-privatelink-to-orcabus-db.md) | Proposed |
-| 0005 | [Keep the legacy PostgreSQL warehouse on a branch](0005-legacy-warehouse-on-branch.md) | Proposed |
-| 0006 | [Group infra/ by stack kind, with a catalog](0006-infra-by-stack-kind.md) | Proposed |
-| 0007 | [Terraform: specific over generic, modules bounded within a stack](0007-terraform-modules-bounded-within-a-stack.md) | Proposed |
-| 0008 | [System of implementation: link to the intent docs, never copy them](0008-implementation-repo-links-to-intent-docs.md) | Proposed |
-| 0009 | [Buckets are standalone service stacks, first in and last out](0009-buckets-are-standalone-service-stacks.md) | Proposed |
+| 0001 | [Record architecture decisions](0001-record-architecture-decisions.md)   | Accepted |
+| 0002 | [Spec-driven changes with OpenSpec](0002-adopt-openspec.md)               | Accepted |
+| 0003 | [One directory per environment, no Terraform workspaces](0003-environment-directories-no-workspaces.md) | Accepted |
+| 0004 | [PrivateLink to the OrcaBus DB, not VPC peering or transit gateway](0004-privatelink-to-orcabus-db.md) | Accepted |
+| 0005 | [Keep the legacy PostgreSQL warehouse on a branch](0005-legacy-warehouse-on-branch.md) | Accepted |
+| 0006 | [Group infra/ by stack kind, with a catalog](0006-infra-by-stack-kind.md) | Accepted |
+| 0007 | [Terraform: specific over generic, modules bounded within a stack](0007-terraform-modules-bounded-within-a-stack.md) | Accepted |
+| 0008 | [System of implementation: link to the intent docs, never copy them](0008-implementation-repo-links-to-intent-docs.md) | Accepted |
+| 0009 | [Buckets are standalone service stacks, first in and last out](0009-buckets-are-standalone-service-stacks.md) | Accepted |

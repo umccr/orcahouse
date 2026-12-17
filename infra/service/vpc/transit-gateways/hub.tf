@@ -49,7 +49,8 @@ data "aws_route_tables" "umccr_private_route_table_ids" {
 }
 
 module "tgw_hub" {
-  source = "terraform-aws-modules/transit-gateway/aws"
+  source  = "terraform-aws-modules/transit-gateway/aws"
+  version = "3.3.1"
 
   providers = {
     aws = aws.umccr

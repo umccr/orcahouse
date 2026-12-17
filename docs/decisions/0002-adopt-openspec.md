@@ -1,6 +1,6 @@
 # 2. Spec-driven changes with OpenSpec
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-15
 
 ## Context

@@ -65,7 +65,7 @@ Setup and commands: [docs/dev/README.md](docs/dev/README.md).
   files to them, without confirming
   ([decision 0004](docs/decisions/0004-privatelink-to-orcabus-db.md)).
 - Do not bump pinned versions casually, and do not pin what is deliberately unpinned
-  (the transit-gateway module, the CI Terraform version) unless that is the task.
+  (the CI Terraform version) unless that is the task.
 - Never run `terraform apply`, `destroy`, `import`, `state` or `init -migrate-state` unless
   told to. Deploying needs an admin SSO session (`iam:PassRole`). `plan` is the safe check.
 - No public database endpoints. Redshift is reached through the bastion
