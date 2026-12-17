@@ -34,6 +34,7 @@ The archived change folder is history and is no longer maintained.
 - [dev/README.md](dev/README.md): setup: toolchain, AWS session, Makefile targets
 - [dev/move-a-stack.md](dev/move-a-stack.md): move or rename a stack root, with its state
 - [dev/terraform-modules.md](dev/terraform-modules.md): writing Terraform modules: bounded within a stack, patterns, conventions
+- [dev/terraform-style.md](dev/terraform-style.md): Terraform style: write an inventory, not a program; guidelines
 - [dev/stack-docs.md](dev/stack-docs.md): stack docs: where each kind of content goes, the stack README template
 - [dev/spec-driven.md](dev/spec-driven.md): spec-driven changes with OpenSpec, and the coding agents (Kiro, Claude Code)
 - [ops/README.md](ops/README.md): runbooks and SOPs to operate the stacks

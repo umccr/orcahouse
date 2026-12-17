@@ -46,6 +46,10 @@ Setup and commands: [docs/dev/README.md](docs/dev/README.md).
   generic modules. Modules stay inside their stack (`modules/`). Never share a module across stacks
   ([decision 0007](docs/decisions/0007-terraform-modules-bounded-within-a-stack.md),
   [guide](docs/dev/terraform-modules.md)).
+- Write Terraform as an inventory, not a program: a reader should be able to list a root's
+  resources without running `plan`. Avoid branching and deep indirection; see the guidelines in
+  [docs/dev/terraform-style.md](docs/dev/terraform-style.md). If a use case needs real control
+  flow, raise it with a maintainer rather than working around Terraform.
 - One directory per environment (`environments/<env>`), never a Terraform workspace
   ([decision 0003](docs/decisions/0003-environment-directories-no-workspaces.md)).
 - Backend `key` follows `115253169271/orcahouse/<path under infra/>/terraform.tfstate`.
