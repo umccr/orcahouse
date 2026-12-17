@@ -13,12 +13,14 @@ unload and the alarm are specified in
 | Directory | What it applies | Applied |
 | --- | --- | --- |
 | `account-wide` | The ECR repository `orcavault-run-dbt`, shared by both environments | once |
-| `environments/dev`, `environments/prod` | The run: schedule, state machine, ECS task, roles, results bucket and Athena table, alarm. Each sets its ref in `release.auto.tfvars` | per environment |
+| `environments/dev`, `environments/prod` | The run: schedule, state machine, ECS task, roles, Athena table, alarm. Each sets its ref in `release.auto.tfvars` | per environment |
 | `modules/orcavault-run` | The module each environment uses; `terraform test` covers it | |
 | `docker` | The image: orcavault at a ref, and the runner (`docker/runner`, a uv project; `make test-runner`) | built per release |
 
 Each environment builds the `orcavault` database in its own workgroup, `orcahouse-<env>`. Its
-outputs are under `orcavault_run`.
+outputs are under `orcavault_run`. It writes its events and dbt artifacts to the bucket
+`orcavault-run-<env>-results-<account>-<region>-an`, from
+[infra/service/s3/orcavault-run-results](../../service/s3/orcavault-run-results/README.md).
 
 ## Deploy
 
@@ -73,6 +75,3 @@ Run the `terraform` commands in the environment's directory.
   start, the `redshift-serverless` API for credentials, the workgroup on port 5439, and S3 for
   its event and artifacts, through VPC endpoints or a NAT gateway. `debug_command` checks it.
 - **The diagram** doesn't show the CDC crawls or the unload yet.
-- **Results bucket.** The results bucket is created in this stack, contrary to
-  [decision 0009](../../../docs/decisions/0009-buckets-are-standalone-service-stacks.md); it is
-  to be moved to `infra/service/s3/`.

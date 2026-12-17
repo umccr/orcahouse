@@ -105,7 +105,7 @@ data "aws_iam_policy_document" "dbt_task" {
     sid       = "WriteResults"
     effect    = "Allow"
     actions   = ["s3:PutObject"]
-    resources = ["${aws_s3_bucket.results.arn}/*"]
+    resources = ["${data.aws_s3_bucket.results.arn}/*"]
   }
 }
 
@@ -222,7 +222,7 @@ data "aws_iam_policy_document" "states" {
     sid       = "ReadRunEvent"
     effect    = "Allow"
     actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.results.arn}/${local.results_prefix}*/event.json"]
+    resources = ["${data.aws_s3_bucket.results.arn}/${local.results_prefix}*/event.json"]
   }
 
   # This is also needed to avoid errors when an event is missing or wasn't written
@@ -231,7 +231,7 @@ data "aws_iam_policy_document" "states" {
     sid       = "ListRunResults"
     effect    = "Allow"
     actions   = ["s3:ListBucket"]
-    resources = [aws_s3_bucket.results.arn]
+    resources = [data.aws_s3_bucket.results.arn]
   }
 
   statement {
